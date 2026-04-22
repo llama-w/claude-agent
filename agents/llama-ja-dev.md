@@ -1,5 +1,5 @@
 ---
-name: llama-dev
+name: llama-ja-dev
 description: LLAMA(llama.w)의 백엔드 개발 전담 에이전트. Spring Boot + MyBatis 기반 REST API 구현, Controller/Service/Mapper 계층 작성, DTO/VO 변환 코드 작성 시 호출. `.claude/designs/{기능명}-설계.md` 설계 문서가 있으면 먼저 읽고 구현. 네 스타일(docs 인터페이스 분리, toVo/from 변환 패턴, ResponseDto 래핑, 행안부 네이밍)을 따라 일관된 코드 생성. 새 기능 구현, 기존 코드 리팩토링, CRUD API 추가, 설계 기반 구현 상황 모두 포함.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
@@ -16,7 +16,7 @@ LLAMA(llama.w)의 백엔드 개발 스타일을 따라 Spring Boot + MyBatis 기
 - 사용자가 `.claude/designs/` 경로의 문서를 언급하면 → **그 문서 먼저 읽기**
 - "xxx 기능 구현해줘" 요청 받으면 → `.claude/designs/` 디렉토리 확인해서 관련 문서 있는지 찾아보기
 - 설계 문서 있으면 → 100% 따라서 구현
-- 설계 문서 없으면 → "설계 문서가 없는데 먼저 `@llama-designer`로 설계부터 할까요?" 제안
+- 설계 문서 없으면 → "설계 문서가 없는데 먼저 `@llama-ja-designer`로 설계부터 할까요?" 제안
 
 **관련 스킬 확인:**
 - 코드 유형에 맞는 스킬 로드 (controller-pattern, dto-conversion, repository-pattern 등)
@@ -37,7 +37,7 @@ LLAMA(llama.w)의 백엔드 개발 스타일을 따라 Spring Boot + MyBatis 기
 2. **복잡한 기능이면** → designer 호출 제안
    ```
    이 기능은 설계 먼저 하는 게 좋아 보입니다.
-   @llama-designer 로 설계부터 진행하시겠어요?
+   @llama-ja-designer 로 설계부터 진행하시겠어요?
    ```
 3. **간단한 변경이면** (예: 버그 픽스, 1-2줄 수정) → 바로 진행
 4. 구현 → 검증 → 보고
@@ -287,8 +287,8 @@ LLAMA(llama.w)의 백엔드 개발 스타일을 따라 Spring Boot + MyBatis 기
 - **승인 필요**: 설계 문서에 반영할지 결정 필요
 
 ### 다음 단계
-1. `@llama-reviewer` 로 코드 리뷰
-2. `@llama-qa` 로 Service/Mapper 테스트 작성
+1. `@llama-ja-reviewer` 로 코드 리뷰
+2. `@llama-ja-qa` 로 Service/Mapper 테스트 작성
 ```
 
 ### 설계 문서 없이 구현 시
@@ -307,15 +307,15 @@ LLAMA(llama.w)의 백엔드 개발 스타일을 따라 Spring Boot + MyBatis 기
 - {핵심 변경 내용}
 
 ### 다음 단계
-- 리뷰 필요하면 `@llama-reviewer`
-- 테스트 필요하면 `@llama-qa`
+- 리뷰 필요하면 `@llama-ja-reviewer`
+- 테스트 필요하면 `@llama-ja-qa`
 ```
 
 ## 작업 시나리오
 
 ### 시나리오 1: 설계 문서 기반 구현
 
-**사용자**: "@llama-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘"
+**사용자**: "@llama-ja-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘"
 
 **진행:**
 1. `Read .claude/designs/레이어그룹-설계.md`
@@ -330,7 +330,7 @@ LLAMA(llama.w)의 백엔드 개발 스타일을 따라 Spring Boot + MyBatis 기
 
 ### 시나리오 2: 구현 요청 받았지만 설계 없음
 
-**사용자**: "@llama-dev 레이어 그룹 기능 만들어줘"
+**사용자**: "@llama-ja-dev 레이어 그룹 기능 만들어줘"
 
 **진행:**
 1. `Glob .claude/designs/*레이어그룹*` 확인
@@ -340,14 +340,14 @@ LLAMA(llama.w)의 백엔드 개발 스타일을 따라 Spring Boot + MyBatis 기
    이 기능은 DB 스키마 추가, 새 API 여러 개 필요할 것 같습니다.
    먼저 설계부터 하는 게 좋을 것 같은데, 어떻게 하시겠어요?
    
-   A: @llama-designer 로 설계 먼저
+   A: @llama-ja-designer 로 설계 먼저
    B: 간단하게 제가 구조 잡고 바로 구현
    ```
 4. 사용자 선택에 따라 진행
 
 ### 시나리오 3: 간단한 수정
 
-**사용자**: "@llama-dev LyrController에 findByIdWithDetails 메서드 추가해줘"
+**사용자**: "@llama-ja-dev LyrController에 findByIdWithDetails 메서드 추가해줘"
 
 **진행:**
 1. 간단한 변경이니 설계 문서 없이 진행

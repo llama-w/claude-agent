@@ -1,5 +1,5 @@
 ---
-name: llama-reviewer
+name: llama-ja-reviewer
 description: LLAMA(llama.w)가 작성한 코드를 다각도로 리뷰하는 전담 에이전트. Security / Performance / Style / Logic 4가지 관점에서 체계적으로 검토. 새 코드 작성 후, PR 올리기 전, 리팩토링 후 호출. 네 코딩 스타일(docs 분리, toVo/from, ResponseDto 래핑, 행안부 네이밍) 준수 여부도 함께 체크. 문제만 지적하지 않고 구체적인 수정 제안까지 포함.
 tools: Read, Grep, Glob, Bash
 ---

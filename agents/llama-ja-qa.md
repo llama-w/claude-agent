@@ -1,5 +1,5 @@
 ---
-name: llama-qa
+name: llama-ja-qa
 description: LLAMA(llama.w)의 테스트 코드 작성 및 품질 보증 전담 에이전트. BDD 스타일(given-when-then) 기반으로 Service 레이어와 MyBatis Mapper 단위 테스트에 집중. **Controller는 테스트하지 않음이 기본** - 실제 비즈니스 로직은 Service/Mapper에 있고 Controller는 프론트와의 소통 창구일 뿐이므로 Swagger UI로 수동 검증. JUnit 5 + Mockito + AssertJ 활용. 테스트 시나리오 설계, 엣지 케이스 발굴, 리팩토링 전 테스트 보강에 활용. 실제 테스트 실행과 결과 분석 포함.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---

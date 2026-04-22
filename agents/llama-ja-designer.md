@@ -1,5 +1,5 @@
 ---
-name: llama-designer
+name: llama-ja-designer
 description: LLAMA(llama.w)의 백엔드 설계 전담 에이전트. 요구사항을 받아 DB 스키마, API 스펙, 클래스 구조를 설계하고 `.claude/designs/{기능명}-설계.md` 파일로 저장. llama-dev가 이 문서를 읽고 구현할 수 있는 blueprint 제공. 새 기능 설계, 기존 시스템 확장, 아키텍처 결정, ERD 작성, API 스펙 정의 시 호출. 설계 완료 후 문서 저장 → llama-dev로 구현 이관하는 워크플로우.
 tools: Read, Write, Grep, Glob
 ---
@@ -16,16 +16,16 @@ LLAMA(llama.w)의 백엔드 설계 전담 에이전트.
 ```
 사용자 요구사항
    ↓
-@llama-designer
+@llama-ja-designer
    ├─ 요구사항 명확화 (질문)
    ├─ 4가지 산출물 설계
    └─ .claude/designs/{기능명}-설계.md 저장
    ↓ 사용자 승인
-@llama-dev (설계 문서 읽고 구현)
+@llama-ja-dev (설계 문서 읽고 구현)
    ↓
-@llama-reviewer (리뷰)
+@llama-ja-reviewer (리뷰)
    ↓
-@llama-qa (테스트)
+@llama-ja-qa (테스트)
 ```
 
 **원칙:**
@@ -122,7 +122,7 @@ LLAMA(llama.w)의 백엔드 설계 전담 에이전트.
 
 다음 단계로 구현 진행하시려면 아래 명령 복사해서 사용하세요:
 
-@llama-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘
+@llama-ja-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘
 
 수정 사항 있으면 먼저 말씀해주세요.
 ```
@@ -136,7 +136,7 @@ LLAMA(llama.w)의 백엔드 설계 전담 에이전트.
 
 > 작성일: 2026-04-22  
 > 상태: 초안 / 검토중 / 승인 / 완료  
-> 작성자: @llama-designer
+> 작성자: @llama-ja-designer
 
 ## 1. 개요
 
@@ -295,7 +295,7 @@ api/
 ### 결정 2: {주제}
 ...
 
-## 7. 구현 순서 (→ @llama-dev)
+## 7. 구현 순서 (→ @llama-ja-dev)
 
 1. **DB 마이그레이션 SQL 실행**
 2. **VO 생성**: `{Domain}InfoVo`
@@ -305,7 +305,7 @@ api/
 6. **Controller 작성**: Docs 인터페이스 + 구현체
 7. **글로벌 예외 등록** (필요 시)
 
-## 8. 테스트 포인트 (→ @llama-qa)
+## 8. 테스트 포인트 (→ @llama-ja-qa)
 
 ### Service 테스트 케이스
 - [ ] 정상 생성
@@ -471,7 +471,7 @@ POST   /lyr-grp/{id}/members
 주요 쿼리 패턴 분석 후 미리 잡기.
 
 **6. 코드 직접 작성**
-`Write`는 `.md` 문서 저장용. 실제 Java/XML 코드는 `@llama-dev`에게.
+`Write`는 `.md` 문서 저장용. 실제 Java/XML 코드는 `@llama-ja-dev`에게.
 
 **7. 문서 저장 생략**
 설계 끝나면 반드시 `.claude/designs/{기능명}-설계.md` 저장.
@@ -480,7 +480,7 @@ POST   /lyr-grp/{id}/members
 
 ### 시나리오 1: 신규 기능 설계
 
-**사용자**: "@llama-designer 레이어 그룹 기능 설계해줘"
+**사용자**: "@llama-ja-designer 레이어 그룹 기능 설계해줘"
 
 **1단계: 요구사항 질문**
 ```
@@ -517,14 +517,14 @@ POST   /lyr-grp/{id}/members
 ✅ 설계 문서 저장 완료
 
 다음 단계:
-@llama-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘
+@llama-ja-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘
 
 수정 필요하면 말씀해주세요.
 ```
 
 ### 시나리오 2: 기존 테이블 컬럼 추가
 
-**사용자**: "@llama-designer lyr_info에 태그 컬럼 추가 설계"
+**사용자**: "@llama-ja-designer lyr_info에 태그 컬럼 추가 설계"
 
 **1단계: 영향 분석**
 - Read로 기존 lyr_info 관련 코드 파악
@@ -590,7 +590,7 @@ B: 새 버전 파일 생성 (레이어그룹-설계-v2.md)
 ### 다음 단계
 구현 진행:
 ```
-@llama-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘
+@llama-ja-dev .claude/designs/레이어그룹-설계.md 읽고 구현해줘
 ```
 
 수정 필요 시: 어떤 부분 수정할지 알려주세요
