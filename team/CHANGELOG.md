@@ -1,0 +1,89 @@
+# 팀 구성 변경 기록
+
+## 2026-11-09 볼트 작업은 memo 워크스페이스로
+- 이유: 프로젝트 팀장이 볼트를 직접 고치면 볼트 `CLAUDE.md`(사서 규칙, 폴더 구조, `홈.md` 갱신)가 자동 로드되지 않아 빠뜨리기 쉽고, 프로젝트 세션 컨텍스트도 차지한다. 사용자가 herdr `memo` 워크스페이스(볼트 폴더에서 claude)를 만들었다.
+- 변경: `scripts/memo.sh` 추가 (라벨이 `memo`인 워크스페이스의 claude 패널을 찾아 요청을 보내기만 함, 대기 없음). `CLAUDE.md` 팀 블록에 "볼트 작업은 memo 로 넘긴다" 규칙 추가.
+
+## 2026-11-09 같은 태스크 2회 FAIL이면 개발자를 opus로, macOS 호환
+- 이유: 사용자 결정. 개발자는 sonnet이 기본이지만, 한 태스크에서 두 번 실패하면 모델 한계일 가능성이 커서 그 태스크만 올린다 (전부 opus는 사용량 부담).
+  또 개인 맥(macOS)에 키트를 설치해 보니 `cycle.sh`가 CRLF 줄바꿈이라 bash가 못 읽었고, `mtime()`이 GNU `stat -c`만 써서 macOS에서는 항상 0이 되어 완료를 감지하지 못했다.
+- 변경 (`scripts/cycle.sh`):
+  - FAIL이 `ESCALATE_AFTER`(기본 2)회 쌓이면 다음 수정 전에 개발자 패널에 `/model ESCALATE_MODEL`(기본 opus)을 보낸다. 순환이 끝나면(성공·실패 무관, `trap EXIT`) `members.md`의 원래 모델로 되돌린다
+  - `mtime()`: `stat -c %Y` 실패 시 `stat -f %m`(macOS)
+  - 줄바꿈을 LF로 통일 (Git Bash도 LF를 읽는다). 키트 파일은 LF로 유지한다
+
+## 2026-11-09 팀을 워크스페이스 단위로 분리
+- 이유: didim·forest 두 프로젝트를 herdr 워크스페이스로 나눠 동시에 운영하는데, herdr 에이전트 이름이 전역이라 forest 의 spawn.sh 가 didim 의 developer/tester 를 "이미 실행 중"으로 보고 건너뛰었다. 그대로 두면 forest 일이 didim 폴더에서 처리된다.
+- 변경: 에이전트 이름을 `<워크스페이스 라벨>-<역할>` 로 짓고(spawn.sh), 역할을 부를 때는 현재 워크스페이스 안에서 찾은 패널 ID 로 부른다(_herdr.sh `agent_pane`, dispatch.sh.new, relayout.sh). 예전 맨 이름(`developer`)도 같은 워크스페이스 안이면 찾으므로 didim 팀은 그대로 동작한다.
+- 워크스페이스 w2 라벨 `back` → `daejeon-forest`.
+- 교체 완료(09:55): `dispatch.sh.new`·`cycle.sh.new` 가 본 파일로 들어갔다. 이제 dispatch/cycle 도 워크스페이스 안에서만 역할을 찾는다.
+
+## 2026-11-09 기획자 모델 sonnet → opus
+- 이유: 사용자 결정. 기획은 스펙 정합성·쟁점 판단이 많아 팀장과 같은 급으로 올림 (개발자·테스터는 sonnet 유지).
+- 변경: `members.md` planner 행, `agents/planner.md` frontmatter. 이미 떠 있는 기획자 패널은 `/model opus` 로 바꾸거나 다시 띄운다.
+
+## 2026-11-09 Git Bash 경로 변환 차단
+- 이유: `herdr agent prompt <기획자> "/model opus"` 를 Git Bash 에서 보내자 MSYS 가 `/model` 을 `C:/Program Files/Git/model` 로 바꿔 보냈다. 프롬프트 안의 `/...` 인자도 같은 일을 겪을 수 있다.
+- 변경: `_herdr.sh` 에 `export MSYS_NO_PATHCONV=1`.
+
+## 2026-11-09 cycle.sh 완료 판정을 herdr 대기에서 리포트 파일로
+- 이유: didim 의 테스트 기대값 수정 순환에서 개발자가 10:53 에 `STATUS: DONE` 을 쓰고 idle 이 됐는데 `dispatch.sh`의 `herdr agent prompt --wait` 가 완료 신호를 놓쳐 약 30분 멈췄다. 같은 날 첫 알림 순환에서도 비슷한 일이 있었고, forest 의 `dispatch.sh planner` 두 건도 기획자가 idle 인데 대기 중이다.
+  또 멈춘 순환을 이어 갈 때 `SKIP_DEV=1` 만으로는 BASE 가 현재 HEAD(이미 개발자 커밋)로 잡혀 검증 범위가 비었다.
+- 변경 (`scripts/cycle.sh`):
+  - `dispatch.sh` 대신 내부 `ask()` 사용: 프롬프트를 `--wait` 없이 보내고, 15초마다 "리포트 파일이 새로 쓰였고(mtime) 판정 줄(STATUS/VERDICT)이 있고 에이전트가 working 이 아님"을 확인해 완료로 본다.
+  - 에이전트가 쉬는데 리포트가 `IDLE_GRACE`(기본 300초) 동안 안 써지거나, 한 단계가 `STEP_TIMEOUT`(기본 10800초)을 넘으면 `DEV_ESCALATION`(종료 코드 4)으로 끝낸다. 조용히 멈추지 않는다.
+  - `BASE=<시작 커밋>` 환경변수로 검증 범위 시작점을 줄 수 있다 (`SKIP_DEV=1` 과 함께 이어 돌릴 때).
+- 교체 방법: 실행 중인 cycle.sh 가 없는 것을 확인(Win32_Process)하고 `cycle.sh.new` 를 rename 으로 교체.
+- 남은 일: `dispatch.sh`(기획자 의뢰용)도 같은 `--wait` 문제가 있다. forest 의 `dispatch.sh planner` 대기가 끝난 뒤 같은 방식으로 고친다. 그 전까지 dispatch.sh 는 건드리지 않는다.
+- 운영 메모: Claude Code 의 백그라운드 작업 중지(TaskStop)는 바깥 셸만 끄고 안쪽 `cycle.sh`/`dispatch.sh` 는 남을 수 있다. 끊은 뒤 프로세스 목록을 확인한다.
+
+## 2026-11-09 설치 키트(agent-team-kit) 추가
+- 이유: 다른 PC·프로젝트에서도 같은 팀 설정을 sh 한 번으로 깔고 싶다는 사용자 요청.
+- 변경: 볼트 `E:\memo\.agent-team-kit\`에 agents 4개·team 파일·CLAUDE.md 팀 블록과 `install.sh`(설치, 백업, 블록 교체, herdr 연동), `export.sh`(이 PC → 키트 갱신)를 둠. 역할·스크립트를 고치면 `export.sh`를 돌린다.
+
+## 2026-11-09 ask.sh 추가 (기획자 의뢰도 리포트 파일로 완료 판정)
+- 이유: `dispatch.sh`의 `herdr --wait`가 기획자 완료를 놓쳐 forest 기획 의뢰 4건이 끝난 뒤에도 대기로 남았다(cycle.sh 와 같은 문제). 밤새 무인으로 기획 의뢰를 이어 돌리려면 확실한 완료 판정이 필요.
+- 변경: `scripts/ask.sh <역할> <리포트> <STATUS|VERDICT> "<프롬프트>"` — cycle.sh 의 ask() 와 같은 방식(리포트 mtime + 판정 줄 + working 아님). dispatch.sh 는 그대로 둠(대화형 확인용).
+
+## 2026-11-18 병렬 개발·테스트 쌍 (developer-b / tester-b)
+- 이유: forest 감리 보안 조치(모듈 9개, 조치 182건)를 개발자 둘·테스터 둘로 나눠 병렬로 처리하라는 사용자 요청. 모듈이 저장소마다 따로라 쌍끼리 파일이 겹치지 않는다.
+- 변경:
+  - `members.md`: `developer-b`, `tester-b` 행 추가(탭 `dev-team-b`). 필요할 때만 `spawn.sh developer-b tester-b` 로 띄운다.
+  - `scripts/spawn.sh`: 역할 이름의 `-접미사`를 떼고 같은 역할 정의(`--agent developer`)로 띄운다.
+  - `scripts/cycle.sh`: `DEV_ROLE`/`TEST_ROLE` 환경변수로 쌍을 고른다(기본 developer/tester).
+- 교체 방법: 실행 중인 cycle.sh·spawn.sh 가 없는 것을 확인하고 `.new` 를 rename 으로 교체.
+- `scripts/_herdr.sh`: 새 탭 패널이 홈 폴더에서 떠서 폴더 신뢰 확인에 막혔다(`--cwd /c/...` 를 herdr 가 못 읽음). `cygpath -m` 으로 `C:/...` 형태로 넘긴다.
+
+- 2026-11-27 spawn.sh: 새 탭을 `--workspace "$HERDR_WORKSPACE_ID"` 로 만든다. 지정하지 않으면 포커스된 다른 워크스페이스(w1)에 dev-team-b 가 생겨 agent_pane 이 못 찾았다(DEV_ESCALATION developer-b 없음).
+
+## 2026-12-02 팀장 직접 구현 금지 명시, 기획자 1회 작성, 팀원 대화 자동 비우기
+- 이유: 팀장 세션이 `--agent lead` 없이 떠서 lead.md 규칙("직접 구현하지 않는다")을 읽지 못해, 코드 수정을 직접 처리한 일이 있었다. 기획자는 초안만 쓰고 논의는 팀장·사용자가 하는 편이 빠르다는 사용자 판단. 팀원 컨텍스트가 계속 쌓이는 문제.
+- 변경:
+  - `~/.claude/CLAUDE.md` 팀 블록: 팀장은 저장소 소스 코드를 직접 고치지 않음, 직접 해도 되는 일 목록, 애매하면 사용자에게 물음. 기획자 1회 작성. 팀원 대화 비우기.
+  - `agents/lead.md`: 위 규칙 반영, 기획 의뢰는 `ask.sh planner`.
+  - `agents/planner.md`: 과제 하나에 문서 한 번, 완료 표시 필수.
+  - `scripts/_herdr.sh`: `ensure_agent`(없으면 spawn 후 준비 대기), `reset_agent`(`/clear` 후 이름 복구), `close_agent`(패널 닫기). `KEEP_SESSIONS=1` 비우지 않음, `CLOSE_SESSIONS=1` 패널 닫기.
+  - `scripts/cycle.sh`·`ask.sh`: 시작할 때 `ensure_agent`, 끝날 때(성공·실패 모두) `reset_agent`. `dispatch.sh`: `ensure_agent`(대화형이라 비우지 않음).
+  - `scripts/spawn.sh`: claude 시작이 느려 herdr 가 `agent_not_ready` 로 끝나도 실패로 보지 않고 준비될 때까지 기다림.
+- 백업: `scripts/*.bak-20261202` (_herdr.sh, cycle.sh, ask.sh).
+
+## 2026-12-02 키트 병합 (맥 쪽 변경 + 회사 PC 쪽 변경)
+- 이유: 11-09 저녁 맥에서 키트를 고친 뒤(2회 FAIL 시 opus, macOS stat, memo.sh) 회사 PC(`~/.claude`)에 설치하지 않은 채 회사 PC에서 따로 고쳐(ask.sh, 병렬 쌍, 팀원 자동 띄우기·비우기, 팀장 직접 구현 금지) 둘이 갈라졌다. `export.sh`를 그대로 돌리면 맥 쪽 변경이 지워진다.
+- 변경: 회사 PC 설정을 기준으로 키트를 갱신하고, 맥 쪽 변경을 다시 얹었다.
+  - `scripts/cycle.sh`: opus 올림을 `DEV_ROLE` 기준으로 바꿈(병렬 쌍 developer-b 도 적용). 끝날 때 `trap`이 모델을 되돌린 뒤 대화를 비운다. `mtime()`은 macOS `stat -f %m` 대체 유지
+  - `scripts/memo.sh`: 키트에 그대로 둠 (회사 PC에는 아직 없음)
+  - `claude-md-team-block.md`: 회사 PC 블록 + memo 워크스페이스 규칙. 출처 경로는 드라이브 문자가 PC마다 달라 둘 다 적음
+  - 모든 파일 LF 로 통일 (회사 PC 원본은 CRLF)
+- 백업: 볼트 `.agent-team-kit-backup-20261202/`
+- 남은 일: 회사 PC `~/.claude`에는 opus 올림·memo.sh가 아직 없다. 실행 중인 cycle.sh 가 없을 때 `install.sh`로 맞춘다.
+- 2026-12-02 추가: 회사 PC에 병합 키트를 설치했다(백업 `~/.claude/backup-team-20261202-094724`). 회사 PC `~/.claude/CLAUDE.md` 팀 블록에서는 memo 워크스페이스 규칙을 뺐다(사용자 결정, 맥 전용). 그래서 회사 PC에서 `export.sh`를 돌리면 키트 블록에서도 그 줄이 빠지니 다시 넣는다.
+
+## 2026-12-02 llama 에이전트 정리, 코드 규약 스킬, 팀장 설명 규칙
+- 이유: llama-ja/py 에이전트 8개(약 4,400줄)가 우리 팀(planner·developer·tester)과 역할이 겹치고, 자체 흐름(설계 문서 위치·보고 형식)이 스펙→브리프→cycle.sh 흐름과 부딪쳤다. 남길 가치는 "코드를 어떻게 짜는가"뿐이었다. DIDIM(NestJS)에 맞는 규약은 아예 없었다. 또 사용자 설명 규칙(ASD-STE100)이 이 PC 전역 CLAUDE.md 에만 있어 키트로 따라가지 않았다.
+- 변경:
+  - `agents/llama-*.md` 8개 삭제 (백업 `~/.claude/backup-llama-20261202/`, claude-agent 저장소 태그 `v1`)
+  - 스킬 4개 추가: `coding-conventions`(언어 무관 공통 원칙 1장), `conventions-spring`, `conventions-fastapi`, `conventions-nestjs`(DIDIM 기존 코드에서 뽑음). 우선순위: 브리프·스펙 > 저장소 CLAUDE.md > 기존 코드 > 규약. 포매팅은 lint·format 도구에 맡긴다
+  - 기존 스킬 11개는 세부 예시 자료로 그대로 둔다
+  - `agents/developer.md`: 시작 전 공통 규약 + 스택 대응표를 읽는다. 규약을 근거로 기존 코드를 고치지 않는다
+  - `agents/tester.md`: 규약의 검증 관점(보안·성능·스타일·로직)으로 새 코드를 본다. 스타일 위반은 기본 Minor, 외부에 보이는 응답·에러 모양 불일치는 Important
+  - `agents/lead.md`: 사용자 설명은 ASD-STE100 (한 문장 한 동작, 번호 절차, `파일명:메서드명`, 비유는 요청 시만, 낯선 프레임워크는 대응표)
