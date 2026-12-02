@@ -6,7 +6,7 @@ mkdir -p "$KIT/agents" "$KIT/team/scripts"
 PY="$(command -v python3 || command -v python)"
 cp "$SRC"/agents/{lead,planner,developer,tester}.md "$KIT/agents/"
 cp "$SRC/team/members.md" "$SRC/team/CHANGELOG.md" "$KIT/team/"
-cp "$SRC"/team/scripts/*.sh "$KIT/team/scripts/"
+cp "$SRC"/team/scripts/*.sh "$SRC"/team/scripts/*.py "$KIT/team/scripts/" 2>/dev/null || cp "$SRC"/team/scripts/*.sh "$KIT/team/scripts/"
 # 스킬: 저장소에 이미 있는 스킬만 같은 분류 폴더로 되돌려 담는다 (새 스킬은 분류 폴더를 정해 손으로 한 번 넣는다)
 if [ -d "$KIT/skills" ]; then
   for d in "$KIT"/skills/*/*/; do
@@ -19,7 +19,7 @@ import sys, pathlib
 root = pathlib.Path(sys.argv[1])
 for sub in ("agents", "team", "skills"):
     for p in (root / sub).rglob("*"):
-        if p.suffix in (".md", ".sh") and p.is_file():
+        if p.suffix in (".md", ".sh", ".py") and p.is_file():
             b = p.read_bytes()
             if bytes([13, 10]) in b: p.write_bytes(b.replace(bytes([13, 10]), bytes([10])))
 PYEOF

@@ -18,7 +18,7 @@ agents/                 팀 역할 정의 → ~/.claude/agents/
 team/                   → ~/.claude/team/
   members.md            역할별 CLI·모델·탭 표
   CHANGELOG.md          역할·스크립트 변경 이유
-  scripts/              spawn, cycle, ask, dispatch, relayout, memo, _herdr
+  scripts/              spawn, cycle, ask, dispatch, relayout, memo, _herdr, graph-update(코드 그래프 갱신)
 skills/conventions/     → ~/.claude/skills/<이름>/ (분류 폴더는 펼쳐서 설치)
   coding-conventions/   공통 원칙 1장 + references/(api, db, error, layered: v1 스킬)
   conventions-spring/   Spring 대응표 + references/(controller, dto, repository: v1 스킬)
@@ -71,3 +71,12 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
 5. 규약은 실전에서 키운다. 테스터가 같은 지적을 반복하면 대응표에 한 줄 더한다. 미리 길게 쓰지 않는다.
 6. 버전 태그: `v1`(llama), `v2.0`(이 구성). 역할·흐름이 바뀌면 `v3.0`, 규약·스크립트만 바뀌면 `v2.1`. 브랜치 `v2`는 main과 같게 둔다.
 7. `~/.claude`를 직접 고쳤다면 `bash export.sh`로 되담는다. export는 저장소를 이 PC 설정으로 덮고, 이 PC의 팀 블록(사내 주소 포함 가능)을 그대로 가져온다. 커밋 전에 diff를 확인한다.
+
+## 코드 그래프 (graphify)
+
+1. 처음 한 번 만든다: `FORCE=1 bash team/scripts/graph-update.sh <작업 루트>` (`pip install graphifyy` 필요)
+2. 결과는 `<작업 루트>/graphify-out/`에 생긴다: `GRAPH_REPORT.md`(에이전트가 먼저 읽음), `graph.json`, `graph-*.html`(사람이 보는 한글 화면).
+3. 노드가 5,000개를 넘으면 `graphify-out/parts.json`으로 HTML을 나눈다. 예: `{"bdp": ["Backend/lx-daejeon-bdp"], "frontend": ["Frontend"]}`
+4. 갱신은 팀장이 PASS 뒤 커밋할 때 자동으로 한다. 코드만 분석해서 LLM 토큰은 0이다.
+5. 문서(md, 스펙)까지 넣으려면 `/graphify`를 쓴다. 토큰이 든다.
+6. `graphify-out/`은 회사 저장소에 커밋하지 않는다 (`.git/info/exclude`).

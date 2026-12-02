@@ -26,7 +26,7 @@ command -v git >/dev/null && ok "git" || warn "git 없음"
 cd "$KIT"
 echo "2) 팀 파일 설치 → $DEST (기존 것은 $BAK 로 백업)"
 run mkdir -p "$DEST/agents" "$DEST/team/scripts"
-for f in agents/lead.md agents/planner.md agents/developer.md agents/tester.md team/members.md team/CHANGELOG.md team/scripts/*.sh; do
+for f in agents/lead.md agents/planner.md agents/developer.md agents/tester.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
   rel="${f#$KIT/}"; src="$KIT/$rel"; dst="$DEST/$rel"
   if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then run mkdir -p "$BAK/$(dirname "$rel")"; run cp "$dst" "$BAK/$rel"; fi
   run cp "$src" "$dst"

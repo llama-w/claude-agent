@@ -107,3 +107,10 @@
   - `tester.md`: 외부에 보이는 변경이 있으면 변경 전(worktree)·후 응답 비교, 목록 밖 차이는 Important(노트 13). 인수 조건 표에 🔶 추가(노트 15)
   - `coding-conventions`: 외부 API 응답 중계는 원본 그대로(zeta-forest-address 메모리)
 - 반영하지 않은 것 (프로젝트 고유, 그 프로젝트 메모리에 둠): Forest 응답 래퍼 `ResponseDto<T>`, llm-wiki·obsidian 위키 스키마, 한국어 응답(이미 기본)
+
+## 2026-12-02 v2.2 코드 그래프 자동 갱신
+- 이유: v2.1에서 "graphify 리포트가 있으면 먼저 읽는다"를 넣었지만 갱신 규칙이 없어 그래프가 낡을 수 있었다. 사용자는 갱신 비용을 걱정했다. 측정해 보니 코드만 AST로 분석하면 LLM 토큰 0, DIDIM 791개 파일 약 1분(캐시 적중 8%라 매번 거의 전체 분석), 결과 18MB.
+- 변경:
+  - `scripts/graph_update.py` + `graph-update.sh`: 코드만 분석, `GRAPH_REPORT.md`·`graph.json` 갱신, HTML 은 한글 화면(검색·노드 정보·묶음)과 "폴더 · 핵심 노드" 묶음 이름. 5,000 노드를 넘으면 `parts.json` 기준(없으면 최상위 폴더별)으로 나눈다. `graphify-out/`이 없는 프로젝트에서는 아무것도 하지 않는다
+  - `lead.md`: PASS 뒤 커밋하면 그래프 갱신(백그라운드). 문서까지 넣는 `/graphify`는 토큰이 드니 사용자에게 먼저 묻는다
+  - `install.sh`/`export.sh`: `team/scripts/*.py`도 설치·되담기
