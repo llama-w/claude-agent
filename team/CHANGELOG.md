@@ -96,4 +96,4 @@
   - `claude-md-team-block.md`: 출처를 이 저장소로
   - harness 플러그인(`harness@team-harness`)을 settings.json 에서 끔 (설치는 남김, 필요하면 다시 켬)
   - 볼트 `.agent-team-kit`는 이 저장소를 가리키는 안내만 남긴다
-- 버전: `v1` 태그 = llama, `v2` = 이 구성. main 과 v2 브랜치는 같은 커밋.
+- 버전: 태그 `v1` = llama, 태그 `v2.0` = 이 구성 (브랜치 이름과 겹치지 않게 `v2`가 아니라 `v2.0`). main 과 v2 브랜치는 같은 커밋.
