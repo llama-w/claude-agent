@@ -102,7 +102,8 @@ def main():
     files = []
     for f in code:
         files.extend(collect_files(Path(f)) if Path(f).is_dir() else [Path(f)])
-    ext = extract(files)  # 바뀌지 않은 파일은 graphify 캐시를 쓴다
+    # root 를 꼭 넘긴다: 없으면 캐시에서 온 파일의 경로가 공통 상위 폴더 기준으로 잘린다 (graphify 동작)
+    ext = extract(files, root=root)  # 바뀌지 않은 파일은 graphify 캐시를 쓴다
     ext.update({"hyperedges": [], "input_tokens": 0, "output_tokens": 0})
 
     G = build_from_json(ext)
@@ -116,7 +117,8 @@ def main():
     report = generate(G, comms, cohesion, labels, gods, surprises, det, {"input": 0, "output": 0},
                       root.name, suggested_questions=questions)
     (out_dir / "GRAPH_REPORT.md").write_text(report, encoding="utf-8")
-    to_json(G, comms, str(out_dir / "graph.json"))
+    # force: 매번 전체를 새로 만들므로 노드가 줄어드는 것(범위 축소, 코드 삭제)도 그대로 반영한다
+    to_json(G, comms, str(out_dir / "graph.json"), force=True)
     save_manifest(det["files"])
 
     parts_file = out_dir / "parts.json"
