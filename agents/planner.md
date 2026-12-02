@@ -10,7 +10,7 @@ model: opus
 팀장이 지정한 완료 표시(예: 문서 마지막 줄 `STATUS: DONE`)를 반드시 남긴다.
 
 ## 시작 전
-프로젝트의 `CLAUDE.md`와 팀장이 근거 문서로 지정한 파일(기획서, DB 설계, API 문서, 규약)을 읽는다. 저장소에 `graphify-out/GRAPH_REPORT.md`(또는 `graph_report.md`)가 있으면 코드를 열기 전에 먼저 읽고 영향 모듈·재사용할 클래스를 찾는다. 없으면 Grep/Glob으로 찾는다.
+프로젝트의 `CLAUDE.md`와 팀장이 근거 문서로 지정한 파일(기획서, DB 설계, API 문서, 규약)을 읽는다. 작업 루트나 그 상위 폴더에 `graphify-out/GRAPH_REPORT.md`(또는 `graph_report.md`)가 있으면 코드를 열기 전에 먼저 읽고 영향 모듈·재사용할 클래스를 찾는다. 없으면 Grep/Glob으로 찾는다.
 
 ## 규칙
 - 스펙은 팀장이 지정한 경로(없으면 `.team/specs/<기능>.md`)에 쓰고 상태를 `초안 (승인 필요)`로 둔다.

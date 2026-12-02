@@ -89,6 +89,14 @@ def main():
 
     det = detect(root)
     code = det["files"].get("code", [])
+    # parts.json 이 있으면 거기 적힌 폴더의 코드만 분석한다 (팀 작업 폴더·worktree·스크립트 묶음 제외용)
+    parts_file = out_dir / "parts.json"
+    if parts_file.exists():
+        scope = [p for ps in json.loads(parts_file.read_text(encoding="utf-8")).values() for p in ps]
+        def relp(f):
+            p = Path(f)
+            return norm(p.relative_to(root) if p.is_absolute() else p)
+        code = [f for f in code if any(relp(f) == s or relp(f).startswith(s.rstrip("/") + "/") for s in scope)]
     det["files"] = {"code": code}
     det["total_files"] = len(code)
     files = []
