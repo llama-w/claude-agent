@@ -1,7 +1,5 @@
----
-name: python-sqlalchemy-async
-description: SQLAlchemy 2.0 비동기(async) 기반 데이터 접근 계층 작성. Repository 패턴으로 Service와 DB 분리, async session 활용, Mapped[] 타입 힌트, soft delete, 페이징 처리. MyBatis처럼 명시적 쿼리 함수 네이밍 (select_xxx, insert_xxx). 새 Repository 작성, 복잡 쿼리 구현, 동적 필터링, 트랜잭션 관리 시 사용.
----
+> 참고 자료 (v1 스킬 `python-sqlalchemy-async` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: SQLAlchemy 2.0 비동기(async) 기반 데이터 접근 계층 작성. Repository 패턴으로 Service와 DB 분리, async session 활용, Mapped[] 타입 힌트, soft delete, 페이징 처리. MyBatis처럼 명시적 쿼리 함수 네이밍 (select_xxx, insert_xxx). 새 Repository 작성, 복잡 쿼리 구현, 동적 필터링, 트랜잭션 관리 시 사용.
 
 # SQLAlchemy Async Pattern (LLAMA Python Style)
 

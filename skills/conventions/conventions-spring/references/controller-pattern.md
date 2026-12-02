@@ -1,7 +1,5 @@
----
-name: controller-pattern
-description: Spring Boot REST Controller를 docs 인터페이스와 구현체로 분리하는 패턴. Swagger 문서화(@Tag, @Operation, @ApiResponse 등)는 docs 인터페이스에만 두고 구현체는 로직만 깨끗하게 유지. 새 Controller 작성, 기존 Controller 리팩토링, API 문서화 작업 시 사용.
----
+> 참고 자료 (v1 스킬 `controller-pattern` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: Spring Boot REST Controller를 docs 인터페이스와 구현체로 분리하는 패턴. Swagger 문서화(@Tag, @Operation, @ApiResponse 등)는 docs 인터페이스에만 두고 구현체는 로직만 깨끗하게 유지. 새 Controller 작성, 기존 Controller 리팩토링, API 문서화 작업 시 사용.
 
 # Controller Pattern: Docs Interface + Implementation
 

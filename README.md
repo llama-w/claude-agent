@@ -2,6 +2,8 @@
 
 Claude Code 에이전트 팀(팀장·기획자·개발자·테스터)과 코드 규약 스킬을 담은 저장소다. herdr 패널 위에서 돈다.
 
+**이 저장소가 팀 설정의 유일한 원본이다.** 고칠 때는 여기서 고치고 `install.sh`로 반영한다 (아래 「설정을 고칠 때」).
+
 - v1(태그 `v1`): llama-ja/py 에이전트 8개 + 스킬 11개. 단독 호출형.
 - v2: 팀 4역할 + 순환 스크립트 + 언어 무관 규약 1장과 스택별 대응표.
 
@@ -17,9 +19,11 @@ team/                   → ~/.claude/team/
   members.md            역할별 CLI·모델·탭 표
   CHANGELOG.md          역할·스크립트 변경 이유
   scripts/              spawn, cycle, ask, dispatch, relayout, memo, _herdr
-skills/                 → ~/.claude/skills/<이름>/ (분류 폴더는 펼쳐서 설치)
-  conventions/          coding-conventions(공통) + spring / fastapi / nestjs 대응표
-  web/ coding-style/ persistence/ design/ architecture/   세부 예시 (v1 스킬)
+skills/conventions/     → ~/.claude/skills/<이름>/ (분류 폴더는 펼쳐서 설치)
+  coding-conventions/   공통 원칙 1장 + references/(api, db, error, layered: v1 스킬)
+  conventions-spring/   Spring 대응표 + references/(controller, dto, repository: v1 스킬)
+  conventions-fastapi/  FastAPI 대응표 + references/(router, schema, sqlalchemy, exception: v1 스킬)
+  conventions-nestjs/   NestJS 대응표 (DIDIM 기존 코드 기준)
 claude-md-team-block.md ~/.claude/CLAUDE.md 에 넣는 팀 운영 규칙
 install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
 ```
@@ -31,6 +35,7 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
 3. 설치한다: `bash install.sh`
    - 기존 파일은 `~/.claude/backup-team-<시각>/`에 백업된다.
    - `~/.claude/CLAUDE.md`의 `<!-- agent-team:start/end -->` 사이만 바뀐다.
+   - v1 에이전트(llama-*)와 v1 스킬 11개가 남아 있으면 백업 폴더로 옮긴다.
 4. 저장소 폴더에서 `herdr`를 띄우고 첫 패널에서 `claude --agent lead`를 실행한다.
 5. 팀원은 미리 띄우지 않는다. 스크립트가 필요할 때 띄운다.
 
@@ -57,10 +62,12 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
    - 커밋 전 통과: npm run lint, npm run build, npm test
    ```
 
-## 설정을 고친 뒤
+## 설정을 고칠 때
 
-1. `~/.claude`에서 역할·스크립트·스킬을 고친다.
-2. `bash export.sh`로 저장소에 되담는다. 줄바꿈은 LF로 바뀐다.
-3. 새 스킬은 분류 폴더를 정해 `skills/<분류>/<이름>/`에 한 번 손으로 넣는다.
-4. 주의: export는 저장소를 이 PC 설정으로 덮는다. 다른 PC에서 고친 것이 있으면 먼저 `install.sh`로 맞춘다.
-5. 주의: export는 이 PC의 팀 블록을 그대로 가져온다. 사내 주소 같은 값이 들어가지 않았는지 커밋 전에 확인한다.
+1. 이 저장소에서 고친다.
+2. 이유를 커밋 메시지와 `team/CHANGELOG.md`에 남긴다.
+3. 순환(`cycle.sh`)이 돌고 있지 않을 때 `bash install.sh`로 `~/.claude`에 반영한다. 실행 중인 스크립트를 덮어쓰지 않기 위해서다.
+4. 새 스킬은 `skills/conventions/<이름>/SKILL.md`로 넣는다. 긴 예시는 `references/`에 둔다 (필요할 때만 읽힌다).
+5. 규약은 실전에서 키운다. 테스터가 같은 지적을 반복하면 대응표에 한 줄 더한다. 미리 길게 쓰지 않는다.
+6. 버전: 역할·흐름이 바뀌면 `v3`, 규약·스크립트만 바뀌면 `v2.1` 태그.
+7. `~/.claude`를 직접 고쳤다면 `bash export.sh`로 되담는다. export는 저장소를 이 PC 설정으로 덮고, 이 PC의 팀 블록(사내 주소 포함 가능)을 그대로 가져온다. 커밋 전에 diff를 확인한다.

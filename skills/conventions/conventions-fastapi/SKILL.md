@@ -1,6 +1,6 @@
 ---
 name: conventions-fastapi
-description: Python / FastAPI (Pydantic v2, SQLAlchemy 2.0 async) 저장소에서 공통 설계 원칙(coding-conventions)을 어떻게 쓰는지 보여 주는 대응표. FastAPI 백엔드 코드를 쓰거나 고치거나 검증할 때 coding-conventions 다음에 읽는다. 세부 예시는 python-fastapi-router, python-pydantic-schema, python-sqlalchemy-async, python-exception-handling 스킬에 있다.
+description: Python / FastAPI (Pydantic v2, SQLAlchemy 2.0 async) 저장소에서 공통 설계 원칙(coding-conventions)을 어떻게 쓰는지 보여 주는 대응표. FastAPI 백엔드 코드를 쓰거나 고치거나 검증할 때 coding-conventions 다음에 읽는다. 세부 예시는 이 스킬의 references/ 에 있다.
 ---
 
 # FastAPI 대응표
@@ -44,3 +44,10 @@ app/
 - ORM 모델을 응답으로 그대로 반환.
 - async 함수 안에서 동기 블로킹 호출 (동기 DB 드라이버, `requests`, `time.sleep`).
 - f-string으로 SQL 만들기.
+
+## 참고 자료 (필요할 때만 읽는다)
+- `references/python-fastapi-router.md`: docs.py 분리, ResponseSchema 래핑
+- `references/python-pydantic-schema.md`: `to_model()` / `from_model()`, Field 검증
+- `references/python-sqlalchemy-async.md`: async Repository, `Mapped[]`, 소프트 삭제, 페이징
+- `references/python-exception-handling.md`: BusinessException 계층, 전역 핸들러
+- 공통: `../coding-conventions/references/`

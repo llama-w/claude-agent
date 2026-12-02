@@ -1,7 +1,5 @@
----
-name: python-pydantic-schema
-description: Pydantic 기반 Request/Response 스키마 작성. Java의 toVo/from 변환 패턴을 Python에 적용하여 Request 스키마는 to_model() 인스턴스 메서드, Response 스키마는 from_model() classmethod로 변환. Field 검증, model_config, Generic 타입 활용. 새 스키마 작성, 기존 스키마 리팩토링, ORM↔DTO 변환 시 사용.
----
+> 참고 자료 (v1 스킬 `python-pydantic-schema` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: Pydantic 기반 Request/Response 스키마 작성. Java의 toVo/from 변환 패턴을 Python에 적용하여 Request 스키마는 to_model() 인스턴스 메서드, Response 스키마는 from_model() classmethod로 변환. Field 검증, model_config, Generic 타입 활용. 새 스키마 작성, 기존 스키마 리팩토링, ORM↔DTO 변환 시 사용.
 
 # Pydantic Schema Pattern (LLAMA Python Style)
 

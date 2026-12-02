@@ -1,7 +1,5 @@
----
-name: dto-conversion
-description: Request DTO, Response DTO, VO 간 변환 패턴. toVo()는 Request DTO의 인스턴스 메서드, from()은 Response DTO의 static 팩토리 메서드로 작성. Lombok Builder 패턴 활용. 새 DTO 작성, Controller-Service-Mapper 계층 간 데이터 변환, DTO 리팩토링 시 사용.
----
+> 참고 자료 (v1 스킬 `dto-conversion` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: Request DTO, Response DTO, VO 간 변환 패턴. toVo()는 Request DTO의 인스턴스 메서드, from()은 Response DTO의 static 팩토리 메서드로 작성. Lombok Builder 패턴 활용. 새 DTO 작성, Controller-Service-Mapper 계층 간 데이터 변환, DTO 리팩토링 시 사용.
 
 # DTO Conversion Pattern
 

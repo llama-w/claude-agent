@@ -45,6 +45,20 @@ if [ -d "$KIT/skills" ]; then
   ok "skills ${n}개"
 fi
 
+# v1 에이전트·스킬 정리: 지금은 규약 스킬의 references/ 로 들어갔다. 남아 있으면 따로 자동 호출되어 규약과 부딪치므로 백업 후 지운다.
+LEGACY_AGENTS="llama-ja-designer llama-ja-dev llama-ja-qa llama-ja-reviewer llama-py-designer llama-py-dev llama-py-qa llama-py-reviewer"
+LEGACY_SKILLS="api-design db-design error-handling layered-architecture controller-pattern dto-conversion repository-pattern python-fastapi-router python-pydantic-schema python-sqlalchemy-async python-exception-handling"
+m=0
+for a in $LEGACY_AGENTS; do
+  f="$DEST/agents/$a.md"; [ -f "$f" ] || continue
+  run mkdir -p "$BAK/agents"; run mv "$f" "$BAK/agents/"; m=$((m+1))
+done
+for s in $LEGACY_SKILLS; do
+  d="$DEST/skills/$s"; [ -d "$d" ] || continue
+  run mkdir -p "$BAK/skills-legacy"; run mv "$d" "$BAK/skills-legacy/"; m=$((m+1))
+done
+[ "$m" -gt 0 ] && ok "v1 에이전트·스킬 ${m}개를 $BAK 로 옮김" || ok "v1 에이전트·스킬 없음"
+
 echo "3) ~/.claude/CLAUDE.md 팀 블록"
 CM="$DEST/CLAUDE.md"; B="<!-- agent-team:start -->"; E="<!-- agent-team:end -->"
 if [ -z "${DRY_RUN:-}" ]; then

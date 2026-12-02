@@ -1,6 +1,6 @@
 ---
 name: conventions-spring
-description: Java / Spring Boot (MyBatis 중심, 일부 JPA) 저장소에서 공통 설계 원칙(coding-conventions)을 어떻게 쓰는지 보여 주는 대응표. Spring 백엔드 코드를 쓰거나 고치거나 검증할 때 coding-conventions 다음에 읽는다. 세부 예시는 controller-pattern, dto-conversion, repository-pattern, error-handling 스킬에 있다.
+description: Java / Spring Boot (MyBatis 중심, 일부 JPA) 저장소에서 공통 설계 원칙(coding-conventions)을 어떻게 쓰는지 보여 주는 대응표. Spring 백엔드 코드를 쓰거나 고치거나 검증할 때 coding-conventions 다음에 읽는다. 세부 예시는 이 스킬의 references/ 에 있다.
 ---
 
 # Spring Boot 대응표
@@ -48,3 +48,9 @@ description: Java / Spring Boot (MyBatis 중심, 일부 JPA) 저장소에서 공
 - VO·Entity를 응답으로 그대로 반환.
 - 문자열 결합으로 SQL 만들기, `${}`.
 - Controller에서 try-catch로 에러 응답 만들기.
+
+## 참고 자료 (필요할 때만 읽는다)
+- `references/controller-pattern.md`: docs 인터페이스 분리, ResponseDto 래핑, URL 네이밍
+- `references/dto-conversion.md`: `toVo()` / `from()`, Lombok 조합, 검증, `@Schema`
+- `references/repository-pattern.md`: MyBatis Mapper·XML, 동적 쿼리, 페이징
+- 공통: `../coding-conventions/references/` (api-design, db-design, error-handling, layered-architecture)

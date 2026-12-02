@@ -1,7 +1,5 @@
----
-name: python-fastapi-router
-description: FastAPI 라우터를 Java의 docs 분리 철학에 맞춰 깔끔하게 작성하는 패턴. Swagger 메타데이터(summary, description, status_code, responses)를 별도 docs.py 파일의 dict 상수로 분리하고, 라우터 함수는 얇게 유지. 모든 응답은 ResponseSchema[T]로 래핑. 새 FastAPI 라우터 작성, 기존 라우터 리팩토링, Swagger 문서화 개선 시 사용.
----
+> 참고 자료 (v1 스킬 `python-fastapi-router` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: FastAPI 라우터를 Java의 docs 분리 철학에 맞춰 깔끔하게 작성하는 패턴. Swagger 메타데이터(summary, description, status_code, responses)를 별도 docs.py 파일의 dict 상수로 분리하고, 라우터 함수는 얇게 유지. 모든 응답은 ResponseSchema[T]로 래핑. 새 FastAPI 라우터 작성, 기존 라우터 리팩토링, Swagger 문서화 개선 시 사용.
 
 # FastAPI Router Pattern (LLAMA Python Style)
 

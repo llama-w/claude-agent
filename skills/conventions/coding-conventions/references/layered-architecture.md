@@ -1,7 +1,5 @@
----
-name: layered-architecture
-description: 백엔드 애플리케이션을 레이어로 구조화할 때 사용. Controller/Service/Repository 분리, 도메인 모델 vs DTO, 의존성 방향, 트랜잭션 경계, 레이어 간 데이터 변환, 비즈니스 로직 위치 결정 등을 다룰 때 트리거. 새 기능 구현, 기존 코드 리팩토링, 아키텍처 리뷰 상황 모두 포함.
----
+> 참고 자료 (v1 스킬 `layered-architecture` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: 백엔드 애플리케이션을 레이어로 구조화할 때 사용. Controller/Service/Repository 분리, 도메인 모델 vs DTO, 의존성 방향, 트랜잭션 경계, 레이어 간 데이터 변환, 비즈니스 로직 위치 결정 등을 다룰 때 트리거. 새 기능 구현, 기존 코드 리팩토링, 아키텍처 리뷰 상황 모두 포함.
 
 # Layered Architecture Principles
 

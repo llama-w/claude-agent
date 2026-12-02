@@ -1,7 +1,5 @@
----
-name: repository-pattern
-description: MyBatis Mapper 인터페이스와 XML 기반 데이터 접근 계층 작성. Service에서 VO로 데이터를 주고받고, Mapper가 SQL 실행 담당. 새 Mapper 작성, 복잡 쿼리 구현, 페이징 처리, 동적 쿼리 작성, MyBatis → JPA 변환 또는 반대 상황에 사용.
----
+> 참고 자료 (v1 스킬 `repository-pattern` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: MyBatis Mapper 인터페이스와 XML 기반 데이터 접근 계층 작성. Service에서 VO로 데이터를 주고받고, Mapper가 SQL 실행 담당. 새 Mapper 작성, 복잡 쿼리 구현, 페이징 처리, 동적 쿼리 작성, MyBatis → JPA 변환 또는 반대 상황에 사용.
 
 # Repository Pattern (MyBatis 중심)
 

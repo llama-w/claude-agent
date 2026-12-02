@@ -1,7 +1,5 @@
----
-name: python-exception-handling
-description: FastAPI의 전역 예외 처리 및 커스텀 예외 계층 설계. Java의 BusinessException + GlobalExceptionHandler 패턴을 Python에 적용. 라우터에서 HTTPException 직접 raise 금지, 도메인별 커스텀 예외 + @app.exception_handler 로 전역 처리. 에러 응답 형식 통일, 로깅 표준화. 새 예외 정의, 전역 핸들러 등록, 에러 처리 리팩토링 시 사용.
----
+> 참고 자료 (v1 스킬 `python-exception-handling` 에서 옮김). 상위 대응표가 우선한다. 기존 코드와 다르면 기존 코드를 따른다.
+> 원래 설명: FastAPI의 전역 예외 처리 및 커스텀 예외 계층 설계. Java의 BusinessException + GlobalExceptionHandler 패턴을 Python에 적용. 라우터에서 HTTPException 직접 raise 금지, 도메인별 커스텀 예외 + @app.exception_handler 로 전역 처리. 에러 응답 형식 통일, 로깅 표준화. 새 예외 정의, 전역 핸들러 등록, 에러 처리 리팩토링 시 사용.
 
 # Python Exception Handling Pattern (LLAMA Style)
 

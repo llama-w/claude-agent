@@ -44,3 +44,6 @@ description: TypeScript / NestJS (Fastify, TypeORM) 저장소에서 공통 설�
 - `HttpException`을 직접 만들어 에러 모양을 바꾸기 (`BizException` 사용).
 - 엔티티에 `synchronize`로 스키마 바꾸기.
 - gRPC 관련 코드 추가 (제거 대상).
+
+## 참고 자료
+- 공통: `../coding-conventions/references/` (api-design, db-design, error-handling, layered-architecture). Spring 예시는 원칙만 가져간다.

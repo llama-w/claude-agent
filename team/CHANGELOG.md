@@ -87,3 +87,13 @@
   - `agents/developer.md`: 시작 전 공통 규약 + 스택 대응표를 읽는다. 규약을 근거로 기존 코드를 고치지 않는다
   - `agents/tester.md`: 규약의 검증 관점(보안·성능·스타일·로직)으로 새 코드를 본다. 스타일 위반은 기본 Minor, 외부에 보이는 응답·에러 모양 불일치는 Important
   - `agents/lead.md`: 사용자 설명은 ASD-STE100 (한 문장 한 동작, 번호 절차, `파일명:메서드명`, 비유는 요청 시만, 낯선 프레임워크는 대응표)
+
+## 2026-12-02 v2 정리: 저장소가 원본, v1 스킬은 references 로, harness 끔
+- 이유: "최신 에이전트만 남기고 계속 키운다"는 사용자 결정. v1 스킬 11개는 따로 자동 호출되어 새 규약과 부딪쳤다(예: controller-pattern 은 응답 래핑, NestJS 대응표는 래핑 안 함). harness 플러그인 에이전트 4개는 팀 역할과 겹쳤다. 설치 키트(볼트)와 `~/.claude`가 갈라진 일이 있어 원본을 하나로 정한다.
+- 변경:
+  - v1 스킬 11개를 `skills/conventions/<대응표>/references/*.md`로 옮겼다 (frontmatter 제거, 대응표에서 링크). 자동 호출 대상에서 빠진다
+  - `install.sh`: v1 에이전트(llama-*)와 v1 스킬 디렉터리가 남아 있으면 백업 폴더로 옮긴다
+  - `claude-md-team-block.md`: 출처를 이 저장소로
+  - harness 플러그인(`harness@team-harness`)을 settings.json 에서 끔 (설치는 남김, 필요하면 다시 켬)
+  - 볼트 `.agent-team-kit`는 이 저장소를 가리키는 안내만 남긴다
+- 버전: `v1` 태그 = llama, `v2` = 이 구성. main 과 v2 브랜치는 같은 커밋.
