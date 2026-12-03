@@ -96,7 +96,7 @@ while :; do
   fi
   ask "$TEST_ROLE" "$REPORT" VERDICT "이전 대화 기억은 무시하고 이 요청만 수행. 브랜치를 바꾸지 마라. 코드 수정 금지. $SCOPE $(test_rules "$round")"
   verdict="$(field "$REPORT" VERDICT)"
-  log "QA $round회차: ${verdict:-보고서 없음}"
+  log "QA ${round}회차: ${verdict:-보고서 없음}"
   case "$verdict" in
     PASS) echo "PASS $REPORT"; exit 0 ;;
     SPEC_ISSUE) echo "SPEC_ISSUE $REPORT"; exit 3 ;;
