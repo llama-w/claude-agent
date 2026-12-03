@@ -8,12 +8,12 @@
 
 | 역할 | CLI | 모델 | 탭 | 비고 |
 |---|---|---|---|---|
-| lead | claude | opus | team-leader | 메인 세션. spawn 대상 아님 (모델은 세션의 `/model`로 정함) |
+| chief | claude | opus | team-leader | 메인 세션. spawn 대상 아님 (모델은 세션의 `/model`로 정함) |
 | planner | claude | opus | team-leader | |
-| developer | claude | sonnet | dev-team | |
-| tester | claude | sonnet | dev-team | |
-| developer-b | claude | sonnet | dev-team-b | 병렬 쌍(필요할 때만 띄움). 역할 정의는 developer |
-| tester-b | claude | sonnet | dev-team-b | 병렬 쌍. 역할 정의는 tester |
+| dev | claude | sonnet | dev-team | |
+| qa | claude | sonnet | dev-team | |
+| dev-b | claude | sonnet | dev-team-b | 병렬 쌍(필요할 때만 띄움). 역할 정의는 dev |
+| qa-b | claude | sonnet | dev-team-b | 병렬 쌍. 역할 정의는 qa |
 
 - **팀 = 워크스페이스**: 프로젝트마다 herdr 워크스페이스 하나, 팀 하나 (예: `daejeon-didim`, `daejeon-forest`). herdr 에이전트 이름은 전역이라 `<워크스페이스 라벨>-<역할>`로 짓고, 스크립트는 현재 워크스페이스 안에서만 역할을 찾는다 (`_herdr.sh`의 `agent_pane`).
 - **역할**: `~/.claude/agents/<역할>.md`가 역할 정의다 (`--agent <역할>`).
@@ -23,7 +23,7 @@
 ```
 탭 team-leader                       탭 dev-team
 ┌────────────────┬────────────────┐  ┌────────────────┬────────────────┐
-│ lead (팀장)    │ planner        │  │ developer      │ tester         │
+│ chief (팀장)   │ planner        │  │ dev            │ qa             │
 └────────────────┴────────────────┘  └────────────────┴────────────────┘
 ```
 

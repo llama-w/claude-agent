@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ~/.claude/team/members.md 표를 읽어 탭별로 팀원 패널을 만들고 각자의 CLI/모델로 띄운다.
-# 이미 떠 있는 팀원은 건너뛴다. 팀장(lead)은 이 스크립트를 실행하는 메인 세션이다.
+# 이미 떠 있는 팀원은 건너뛴다. 팀장(chief)은 이 스크립트를 실행하는 메인 세션이다.
 # 팀은 워크스페이스 단위다: 다른 워크스페이스의 같은 역할은 보지 않고, 이름은 "<워크스페이스 라벨>-<역할>" 로 짓는다.
 # 사용: bash ~/.claude/team/scripts/spawn.sh [역할...]   (herdr 안, 팀장 패널, 프로젝트 메인 폴더에서)
-#   역할을 주면 그 역할만 띄운다 (예: spawn.sh developer tester)
+#   역할을 주면 그 역할만 띄운다 (예: spawn.sh dev qa)
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; . "$DIR/_herdr.sh"
 LEAD="${HERDR_PANE_ID:?herdr 패널 안에서 실행하세요}"
@@ -22,7 +22,7 @@ new_tab() { "$H" tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$ROOT" --la
 
 start() {
   local role="$1" kind="$2" model="$3" pane="$4" name base; name="$(agent_name "$1")"
-  base="${role%%-*}"   # developer-b → developer (병렬 쌍은 같은 역할 정의를 쓴다)
+  base="${role%%-*}"   # dev-b → dev (병렬 쌍은 같은 역할 정의를 쓴다)
   case "$kind" in
     # 시작이 느리면 herdr 가 agent_not_ready 로 끝나지만 패널은 계속 뜬다 → 실패로 보지 않고 준비될 때까지 기다린다
     claude) "$H" agent start "$name" --kind claude --pane "$pane" -- --agent "$base" --model "$model" >/dev/null 2>&1               || "$H" agent wait "$pane" --until idle --until blocked --timeout 180000 >/dev/null 2>&1 || true ;;
@@ -34,11 +34,11 @@ start() {
   echo "$name: $kind/$model @ $pane"
 }
 
-"$H" tab rename "$LEAD_TAB" "$(rows | awk '$1=="lead"{print $4}')" >/dev/null
+"$H" tab rename "$LEAD_TAB" "$(rows | awk '$1=="chief"{print $4}')" >/dev/null
 CUR_TAB=""; LAST=""
 while read -r role kind model tab; do
   if [ "$tab" != "$CUR_TAB" ]; then CUR_TAB="$tab"; LAST=""; fi
-  if [ "$role" = lead ]; then LAST="$LEAD"; continue; fi
+  if [ "$role" = chief ]; then LAST="$LEAD"; continue; fi
   p="$(pane_of "$role")"
   if [ -n "$p" ]; then echo "$role: 이미 실행 중 (건너뜀)"; LAST="$p"; continue; fi
   if [ "$ONLY" != "  " ] && [[ "$ONLY" != *" $role "* ]]; then continue; fi

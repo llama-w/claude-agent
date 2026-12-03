@@ -128,3 +128,14 @@
   - `claude-md-team-block.md`: herdr→팀장 규칙에 예외(`--agent librarian` 세션은 사서, 팀 규칙 미적용)
   - `members.md`: `## 볼트` 표에 librarian (spawn.sh 가 읽는 `## 구성` 표 밖이라 자동으로 뜨지 않는다)
   - `install.sh`/`export.sh`: librarian.md 설치·되담기. `memo.sh`: 안내 문구에 `claude --agent librarian`
+
+## 2026-12-03 v3.0 역할 이름 통일 (chief·planner·dev·qa·librarian)
+- 이유: herdr 없이도 `/chief` 같은 슬래시 명령으로 역할을 부르려 한다. 명령 이름과 역할 파일·`--agent` 이름이 다르면 헷갈리므로 하나로 맞춘다. 사용자 결정: 팀장은 `chief`, 개발자는 `dev`, 테스터는 개발자에게 익숙한 `qa`.
+- 변경:
+  - `agents/lead.md`→`chief.md`, `developer.md`→`dev.md`, `tester.md`→`qa.md` (frontmatter `name` 포함). 문서의 "테스터"는 "QA"로
+  - `members.md` 역할 이름, 병렬 쌍 `dev-b`/`qa-b`. 탭 이름(`team-leader`, `dev-team`)은 그대로
+  - `spawn.sh`(chief 행으로 팀장 탭 찾기), `cycle.sh`(기본 `DEV_ROLE=dev`, `TEST_ROLE=qa`), `relayout.sh`, `dispatch.sh` 사용법
+  - `_herdr.sh` `agent_pane`: v3.0 이전 이름(`<라벨>-developer`/`-tester`)으로 이미 떠 있는 패널도 찾는다. `reset_agent`가 끝날 때 새 이름으로 바꾸므로 한 번 돌면 옮겨진다
+  - `install.sh`: 예전 `lead/developer/tester.md`는 백업 폴더로 옮긴다 (두 이름이 같이 남지 않게)
+  - README 버전 규칙: 브랜치 `v2`는 v2.4에 멈춤, 이름 규칙(파일 = `--agent` = 슬래시 명령) 추가
+- 다음(v3.1 예정): herdr 가 없을 때 chief 가 팀원을 서브에이전트로 부르는 흐름, `/chief` 스킬

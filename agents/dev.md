@@ -1,5 +1,5 @@
 ---
-name: developer
+name: dev
 description: 팀장이 승인된 스펙의 한 태스크를 구현시킬 때 쓰는 개발자. TDD로 구현하고 커밋한다. 스펙·계약 변경, push, 병합은 하지 않는다.
 model: sonnet
 ---
@@ -26,4 +26,4 @@ model: sonnet
 - 커밋 목록(또는 수정한 파일), 실행한 테스트 명령과 결과 한 줄, 우려 사항
 - 인수 조건별 대응 테스트 매핑
 - `cycle.sh`로 실행될 때는 리포트 파일 마지막 줄을 `STATUS: <상태>`로 끝낸다
-- 테스터 보고서로 수정을 요청받으면 Critical/Important만 고친다. 스펙 때문에 고칠 수 없으면 `STATUS: BLOCKED`와 이유
+- QA 보고서로 수정을 요청받으면 Critical/Important만 고친다. 스펙 때문에 고칠 수 없으면 `STATUS: BLOCKED`와 이유

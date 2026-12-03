@@ -9,15 +9,18 @@ command -v cygpath >/dev/null 2>&1 && ROOT="$(cygpath -m "$ROOT")"
 # 팀은 워크스페이스 단위다 (프로젝트마다 워크스페이스 하나, 팀 하나).
 # herdr 에이전트 이름은 전역이라 "<워크스페이스 라벨>-<역할>" 로 짓고, 부를 때는 이름이 아니라
 # 현재 워크스페이스($HERDR_WORKSPACE_ID) 안에서 찾은 패널 ID 로 부른다.
-# 예전 방식의 맨 이름("developer")도 같은 워크스페이스 안에 있으면 찾는다.
+# 예전 방식의 맨 이름("dev")도 같은 워크스페이스 안에 있으면 찾는다.
+# v3.0 이전 이름(developer/tester)으로 뜬 패널도 찾는다. 찾은 패널은 reset_agent 가 새 이름으로 바꾼다.
 ws_label() { "$H" workspace list | "$PY" -c 'import sys,json
 for w in json.load(sys.stdin)["result"]["workspaces"]:
     if w["workspace_id"]==sys.argv[1]: print(w.get("label") or w["workspace_id"]); break' "${HERDR_WORKSPACE_ID:?herdr 안에서 실행하세요}"; }
 agent_name() { echo "$(ws_label)-$1"; }
 agent_pane() { "$H" agent list | "$PY" -c 'import sys,json
 ws,role,label=sys.argv[1:4]
+old={"dev":"developer","qa":"tester","dev-b":"developer-b","qa-b":"tester-b"}.get(role)
+names={role, label+"-"+role} | ({old, label+"-"+old} if old else set())
 for a in json.load(sys.stdin)["result"]["agents"]:
-    if a.get("workspace_id")==ws and a.get("name") in (role, label+"-"+role): print(a["pane_id"]); break' "${HERDR_WORKSPACE_ID:?herdr 안에서 실행하세요}" "$1" "$(ws_label)"; }
+    if a.get("workspace_id")==ws and a.get("name") in names: print(a["pane_id"]); break' "${HERDR_WORKSPACE_ID:?herdr 안에서 실행하세요}" "$1" "$(ws_label)"; }
 
 # Git Bash(MSYS) 가 "/model" 같은 인자를 Windows 경로로 바꾸지 않게 한다
 export MSYS_NO_PATHCONV=1

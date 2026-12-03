@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 개발자 ⇄ 테스터 순환을 대신 돌리고 최종 결과만 팀장에게 돌려준다.
+# 개발자 ⇄ QA 순환을 대신 돌리고 최종 결과만 팀장에게 돌려준다.
 # 에이전트끼리 직접 호출하지 않는다 (서로 응답을 기다리다 멈추는 것을 막기 위해 이 스크립트가 중계한다).
 #
 # 사용: cycle.sh <스펙 경로> <브리프 파일> <작업 폴더> [최대 수정 횟수=3]
 #   작업 폴더에 dev-report.md, test-round-<N>.md, cycle.log 가 쌓인다.
-#   DEV_ROLE / TEST_ROLE 로 쌍을 고른다 (기본 developer / tester, 병렬 쌍은 developer-b / tester-b).
-#   SKIP_DEV=1 이면 첫 구현을 건너뛰고 테스터 검증부터 한다 (구현이 이미 끝난 경우). 이때 BASE=<구현 전 커밋> 을 함께 준다.
+#   DEV_ROLE / TEST_ROLE 로 쌍을 고른다 (기본 dev / qa, 병렬 쌍은 dev-b / qa-b).
+#   SKIP_DEV=1 이면 첫 구현을 건너뛰고 QA 검증부터 한다 (구현이 이미 끝난 경우). 이때 BASE=<구현 전 커밋> 을 함께 준다.
 # 단계 완료는 herdr 대기가 아니라 리포트 파일로 판정한다 (herdr --wait 가 완료 신호를 놓쳐 30분 멈춘 적이 있다):
 #   프롬프트를 보낸 뒤 리포트 파일이 새로 쓰이고 판정 줄(STATUS/VERDICT)이 생기고, 에이전트가 working 이 아니면 완료.
 #   STEP_TIMEOUT(초, 기본 10800=3시간) 이 지나거나, 에이전트가 쉬는데 리포트가 안 써진 채 IDLE_GRACE(초, 기본 300)가 지나면 DEV_ESCALATION.
@@ -18,7 +18,7 @@ mkdir -p "$DIR"
 DIR="$(cd "$DIR" && pwd)"; BRIEF="$(cd "$(dirname "$BRIEF")" && pwd)/$(basename "$BRIEF")"
 DEV_REPORT="$DIR/dev-report.md"; LOG="$DIR/cycle.log"
 STEP_TIMEOUT="${STEP_TIMEOUT:-10800}"; IDLE_GRACE="${IDLE_GRACE:-300}"
-DEV_ROLE="${DEV_ROLE:-developer}"; TEST_ROLE="${TEST_ROLE:-tester}"
+DEV_ROLE="${DEV_ROLE:-dev}"; TEST_ROLE="${TEST_ROLE:-qa}"
 # 같은 태스크에서 FAIL이 ESCALATE_AFTER(기본 2)번 쌓이면 다음 수정부터 개발자를 ESCALATE_MODEL(기본 opus)로 올리고,
 # 순환이 끝나면 members.md의 원래 모델로 되돌린다
 ESCALATE_AFTER="${ESCALATE_AFTER:-2}"; ESCALATE_MODEL="${ESCALATE_MODEL:-opus}"; ESCALATED=""
@@ -77,7 +77,7 @@ set_model() {  # set_model <역할> <모델>: 떠 있는 Claude 세션의 모델
   "$H" agent prompt "$pane" "/model $2" >>"$LOG" 2>&1 || true; sleep 5; log "$1 모델 → $2"
 }
 restore_model() { [ -n "$ESCALATED" ] && set_model "$DEV_ROLE" "$(base_model "$DEV_ROLE")"; return 0; }
-# 끝나면(PASS·실패·에스컬레이션 모두) 모델을 되돌리고, 개발자·테스터의 대화를 비운다(패널은 남김). 판단에 필요한 것은 리포트 파일에 남아 있다.
+# 끝나면(PASS·실패·에스컬레이션 모두) 모델을 되돌리고, 개발자·QA의 대화를 비운다(패널은 남김). 판단에 필요한 것은 리포트 파일에 남아 있다.
 trap 'restore_model; reset_agent "$DEV_ROLE" "$TEST_ROLE"' EXIT
 BASE="${BASE:-$(head_rev)}"
 log "시작: spec=$SPEC base=${BASE:0:7}"
@@ -96,19 +96,19 @@ while :; do
   fi
   ask "$TEST_ROLE" "$REPORT" VERDICT "이전 대화 기억은 무시하고 이 요청만 수행. 브랜치를 바꾸지 마라. 코드 수정 금지. $SCOPE $(test_rules "$round")"
   verdict="$(field "$REPORT" VERDICT)"
-  log "테스터 $round회차: ${verdict:-보고서 없음}"
+  log "QA $round회차: ${verdict:-보고서 없음}"
   case "$verdict" in
     PASS) echo "PASS $REPORT"; exit 0 ;;
     SPEC_ISSUE) echo "SPEC_ISSUE $REPORT"; exit 3 ;;
     FAIL) ;;
-    *) echo "DEV_ESCALATION 테스터 보고서 형식 오류: $REPORT"; exit 4 ;;
+    *) echo "DEV_ESCALATION QA 보고서 형식 오류: $REPORT"; exit 4 ;;
   esac
   if [ "$round" -gt "$MAX" ]; then echo "MAX_ROUNDS $REPORT"; exit 2; fi
   FIX_BASE="$(head_rev)"
   if [ "$round" -ge "$ESCALATE_AFTER" ] && [ -z "$ESCALATED" ]; then
     log "같은 태스크 FAIL ${round}회 → 개발자를 $ESCALATE_MODEL 로 올림"; set_model "$DEV_ROLE" "$ESCALATE_MODEL"; ESCALATED=1
   fi
-  ask "$DEV_ROLE" "$DEV_REPORT" STATUS "이전 대화 기억은 무시하고 이 요청만 수행. 수정 ${round}회차: 테스터 보고서 $REPORT 의 Critical/Important 결함을 고쳐라 (Minor는 고치지 않는다). 브리프 $BRIEF, 스펙 $SPEC. 브랜치를 바꾸지 마라. 새 테스트가 먼저 실패하는 것을 확인하고 고쳐라. $DEV_RULES"
+  ask "$DEV_ROLE" "$DEV_REPORT" STATUS "이전 대화 기억은 무시하고 이 요청만 수행. 수정 ${round}회차: QA 보고서 $REPORT 의 Critical/Important 결함을 고쳐라 (Minor는 고치지 않는다). 브리프 $BRIEF, 스펙 $SPEC. 브랜치를 바꾸지 마라. 새 테스트가 먼저 실패하는 것을 확인하고 고쳐라. $DEV_RULES"
   dev_status
   round=$((round + 1))
 done
