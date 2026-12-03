@@ -24,6 +24,11 @@ H="${HERDR_BIN_PATH:-$(command -v herdr || true)}"
 command -v git >/dev/null && ok "git" || warn "git 없음"
 
 cd "$KIT"
+# 스크립트 회귀 검사 ($변수 뒤 한글). 실패하면 아무것도 설치하지 않는다. SKIP_CHECK=1 이면 건너뜀.
+if [ -z "${SKIP_CHECK:-}" ]; then
+  bash "$KIT/team/scripts/check-scripts.sh" || { warn "스크립트 검사 실패 → \$변수 뒤 한글은 \${변수} 로 고친 뒤 다시 실행 (건너뛰기: SKIP_CHECK=1)"; exit 1; }
+  ok "스크립트 검사"
+fi
 echo "2) 팀 파일 설치 → $DEST (기존 것은 $BAK 로 백업)"
 run mkdir -p "$DEST/agents" "$DEST/team/scripts"
 for f in agents/chief.md agents/planner.md agents/dev.md agents/qa.md agents/librarian.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
