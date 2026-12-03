@@ -148,3 +148,9 @@
   - README 「herdr 없이 쓰기」
 - 다른 역할의 슬래시 명령(`/dev`, `/qa` 등)은 만들지 않았다. 직접 부를 일이 생기면 그때 만든다.
 - 다음: 플러그인·마켓플레이스로 공개 (v4.0). 팀 블록을 CLAUDE.md 대신 역할·스킬·hook 으로 옮기고, 스크립트 경로를 `${CLAUDE_PLUGIN_ROOT}` 기준으로 바꿔야 한다.
+
+## 2026-12-03 v3.1.1 예전 이름 별칭 제거
+- 이유: 사용자 결정. 별칭으로 두 이름을 계속 받지 말고, 예전 이름이 남은 곳을 전부 새 이름으로 바꾼다.
+- 바꾼 곳 (이 PC): `install.sh`로 전역 `CLAUDE.md` 팀 블록·`~/.claude/agents` 갱신(예전 `lead/developer/tester.md`는 백업), herdr 패널 `tastile-developer`→`tastile-dev`, `tastile-tester`→`tastile-qa`, 볼트 노트 2개.
+- 변경: `_herdr.sh` `agent_pane`에서 v3.0 이전 이름 별칭 삭제. `install.sh` 정리 문구를 "예전 에이전트·스킬"로.
+- 다른 PC(회사 PC): 돌고 있는 `cycle.sh`가 없을 때 `git pull && bash install.sh`. 예전 이름 패널은 `herdr agent rename <패널> <라벨>-dev`(또는 `-qa`)로 바꾸거나 닫는다. 그대로 두면 `spawn.sh`가 새 패널을 하나 더 띄운다.
