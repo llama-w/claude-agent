@@ -21,6 +21,7 @@ team/                   → ~/.claude/team/
   members.md            역할별 CLI·모델·탭 표
   CHANGELOG.md          역할·스크립트 변경 이유
   scripts/              spawn, cycle, ask, dispatch, relayout, memo, _herdr, graph-update(코드 그래프 갱신)
+skills/team/chief/      /chief 슬래시 명령. 아무 세션이나 팀장으로 바꾼다 (herdr 없어도 됨)
 skills/conventions/     → ~/.claude/skills/<이름>/ (분류 폴더는 펼쳐서 설치)
   coding-conventions/   공통 원칙 1장 + references/(api, db, error, layered: v1 스킬)
   conventions-spring/   Spring 대응표 + references/(controller, dto, repository: v1 스킬)
@@ -40,6 +41,13 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
    - v1 에이전트(llama-*)와 v1 스킬 11개가 남아 있으면 백업 폴더로 옮긴다.
 4. 저장소 폴더에서 `herdr`를 띄우고 첫 패널에서 `claude --agent chief`를 실행한다.
 5. 팀원은 미리 띄우지 않는다. 스크립트가 필요할 때 띄운다.
+
+## herdr 없이 쓰기
+
+1. 아무 Claude Code 세션에서 `/chief`를 치거나, `claude --agent chief`로 연다.
+2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`planner`, `dev`, `qa`)로 부른다.
+3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
+4. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
 
 ## 볼트 연결 (사서)
 
@@ -76,7 +84,7 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
 1. 이 저장소에서 고친다.
 2. 이유를 커밋 메시지와 `team/CHANGELOG.md`에 남긴다.
 3. 순환(`cycle.sh`)이 돌고 있지 않을 때 `bash install.sh`로 `~/.claude`에 반영한다. 실행 중인 스크립트를 덮어쓰지 않기 위해서다.
-4. 새 스킬은 `skills/conventions/<이름>/SKILL.md`로 넣는다. 긴 예시는 `references/`에 둔다 (필요할 때만 읽힌다).
+4. 새 스킬은 `skills/<분류>/<이름>/SKILL.md`로 넣는다 (규약은 `conventions`, 팀 명령은 `team`). 긴 예시는 `references/`에 둔다 (필요할 때만 읽힌다).
 5. 규약은 실전에서 키운다. QA가 같은 지적을 반복하면 대응표에 한 줄 더한다. 미리 길게 쓰지 않는다.
 6. 버전 태그: `v1`(llama), `v2.0`~`v2.4`, `v3.0`(역할 이름 변경). 역할·흐름이 바뀌면 메이저(`v4.0`), 규약·스크립트만 바뀌면 마이너(`v3.1`). 브랜치 `v2`는 v2.4에 멈춰 둔다.
 7. 이름 규칙: 역할 파일 이름, `--agent` 이름, 슬래시 명령 이름을 같게 짓는다. 별칭을 따로 만들지 않는다.

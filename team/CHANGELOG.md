@@ -138,4 +138,13 @@
   - `_herdr.sh` `agent_pane`: v3.0 이전 이름(`<라벨>-developer`/`-tester`)으로 이미 떠 있는 패널도 찾는다. `reset_agent`가 끝날 때 새 이름으로 바꾸므로 한 번 돌면 옮겨진다
   - `install.sh`: 예전 `lead/developer/tester.md`는 백업 폴더로 옮긴다 (두 이름이 같이 남지 않게)
   - README 버전 규칙: 브랜치 `v2`는 v2.4에 멈춤, 이름 규칙(파일 = `--agent` = 슬래시 명령) 추가
-- 다음(v3.1 예정): herdr 가 없을 때 chief 가 팀원을 서브에이전트로 부르는 흐름, `/chief` 스킬
+
+## 2026-12-03 v3.1 herdr 없이 쓰기 (/chief, 서브에이전트 순환)
+- 이유: 팀장의 분배 수단이 herdr 패널 스크립트(spawn·cycle·ask)뿐이라 herdr 밖에서는 팀 방식으로 일할 수 없었다. 사용자는 herdr 를 띄우는 도구 중 하나로 보고, 어디서든 `/chief`로 같은 방식을 쓰려 한다. 나중에 플러그인으로 공개할 때도 herdr 가 필수가 아니어야 한다.
+- 변경:
+  - `chief.md` 「herdr 없이 맡기기」: `HERDR_ENV`가 없으면 planner·dev·qa 를 Agent 도구 서브에이전트로 부르고, 개발자 ⇄ QA 왕복을 팀장이 직접 돌린다. 판정 줄·리포트 파일·최대 3회·2회 FAIL 시 opus·최종 결과 코드는 `cycle.sh`와 같다
+  - `skills/team/chief/SKILL.md`: `/chief` (사용자가 칠 때만, `disable-model-invocation`). chief.md 를 읽고 모드(herdr / 서브에이전트)를 알린다
+  - 팀 블록: herdr 밖에서는 `/chief`·`--agent chief`로 연 세션만 팀장
+  - README 「herdr 없이 쓰기」
+- 다른 역할의 슬래시 명령(`/dev`, `/qa` 등)은 만들지 않았다. 직접 부를 일이 생기면 그때 만든다.
+- 다음: 플러그인·마켓플레이스로 공개 (v4.0). 팀 블록을 CLAUDE.md 대신 역할·스킬·hook 으로 옮기고, 스크립트 경로를 `${CLAUDE_PLUGIN_ROOT}` 기준으로 바꿔야 한다.
