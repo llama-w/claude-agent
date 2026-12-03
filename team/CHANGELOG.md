@@ -120,3 +120,11 @@
 - 변경: `lead.md`에 온보딩 5단계 (코드 그래프 → 구조 설명 → 규약 대응표 비교 → 문서 포함 여부 질문 → 빈 저장소는 생략)
 - 2026-12-02 추가 (forest 첫 적용): `graph_update.py`는 `parts.json`이 있으면 거기 적힌 폴더의 코드만 분석한다 (forest `back/.team`에 코드 1,547개가 있어 섞였다). 그래프는 여러 저장소를 묶는 상위 폴더(예: daejeon-forest)에 두고, 팀 작업 루트(예: back/)에서는 상위 폴더의 `graphify-out/`을 찾는다.
 - 2026-12-02 수정 (forest 백엔드만으로 줄인 뒤 발견): graphify 캐시에서 온 파일은 `extract(root=)`를 주지 않으면 경로가 공통 상위 폴더 기준으로 잘려(`back/proxy/src/...` → `proxy/src/...`) 모듈별 HTML 이 비었다. `root`를 넘긴다. 또 `to_json`이 노드가 줄어드는 덮어쓰기를 거부해 `graph.json`이 갱신되지 않았다. 매번 전체를 새로 만드므로 `force=True`. 캐시 99%여도 그래프 계산·HTML 때문에 forest 백엔드(1,611개)는 약 3분.
+
+## 2026-12-03 v2.4 사서(librarian) 역할
+- 이유: herdr 안이면 메인 세션이 무조건 팀장이 되는 규칙 때문에, `memo` 워크스페이스(볼트)에서도 팀장으로 열려 `spawn.sh`로 개발자·테스터까지 띄웠다. 볼트는 코드 저장소가 아니라 팀이 필요 없다. 또 `memo.sh`는 요청을 보내기만 하고, 받는 쪽 역할 정의가 없었다(볼트 `CLAUDE.md`에만 의존).
+- 변경:
+  - `agents/librarian.md` 추가: 볼트 전용 메인 세션. 볼트 `CLAUDE.md`를 기준으로 정리·연결·검색, `[<프로젝트> 팀장 요청]` 처리. 팀원 spawn·cycle 금지, 볼트 밖 저장소 수정 금지. 볼트별 규칙은 역할 파일에 넣지 않는다(다른 사람 볼트에서도 쓰도록). 모델 opus
+  - `claude-md-team-block.md`: herdr→팀장 규칙에 예외(`--agent librarian` 세션은 사서, 팀 규칙 미적용)
+  - `members.md`: `## 볼트` 표에 librarian (spawn.sh 가 읽는 `## 구성` 표 밖이라 자동으로 뜨지 않는다)
+  - `install.sh`/`export.sh`: librarian.md 설치·되담기. `memo.sh`: 안내 문구에 `claude --agent librarian`

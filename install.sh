@@ -4,7 +4,7 @@
 #       DRY_RUN=1 bash install.sh   (무엇을 할지만 출력)
 # 하는 일
 #   1) 필요 도구 확인 (claude, herdr, python, git)
-#   2) ~/.claude/agents/{lead,planner,developer,tester}.md, ~/.claude/team/ 설치 (기존 파일은 백업)
+#   2) ~/.claude/agents/{lead,planner,developer,tester,librarian}.md, ~/.claude/team/ 설치 (기존 파일은 백업)
 #   2-1) skills/<분류>/<이름>/ → ~/.claude/skills/<이름>/ 설치 (분류 폴더는 저장소 정리용, 설치할 때는 펼친다)
 #   3) ~/.claude/CLAUDE.md 에 「AI 에이전트 팀 운영 방식」 블록 넣기/교체 (표시 줄 사이만 바꿈)
 #   4) herdr 가 있으면 Claude Code 연동(herdr integration install claude)
@@ -26,13 +26,13 @@ command -v git >/dev/null && ok "git" || warn "git 없음"
 cd "$KIT"
 echo "2) 팀 파일 설치 → $DEST (기존 것은 $BAK 로 백업)"
 run mkdir -p "$DEST/agents" "$DEST/team/scripts"
-for f in agents/lead.md agents/planner.md agents/developer.md agents/tester.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
+for f in agents/lead.md agents/planner.md agents/developer.md agents/tester.md agents/librarian.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
   rel="${f#$KIT/}"; src="$KIT/$rel"; dst="$DEST/$rel"
   if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then run mkdir -p "$BAK/$(dirname "$rel")"; run cp "$dst" "$BAK/$rel"; fi
   run cp "$src" "$dst"
 done
 run chmod +x "$DEST/team/scripts/"*.sh
-ok "agents 4개, team/members.md, team/scripts"
+ok "agents 5개, team/members.md, team/scripts"
 
 if [ -d "$KIT/skills" ]; then
   n=0

@@ -1,6 +1,6 @@
 # AI 에이전트 팀 운영 방식
-출처: 저장소 `github.com/llama-w/claude-agent` (원본, `install.sh` 로 설치). 배경 노트: Obsidian 볼트 `03 공부\개발도구\herdr로 AI 에이전트 팀 세팅하기 (회사 적용용).md`. 팀 정의: `~/.claude/agents/{lead,planner,developer,tester}.md`, 구성표·스크립트: `~/.claude/team/`, 코드 규약: `~/.claude/skills/coding-conventions` + 스택 대응표.
-- herdr 안(`HERDR_ENV=1`)에서 열리면 메인 세션이 팀장(lead, `~/.claude/agents/lead.md`)이다. herdr 는 PATH 에 없을 수 있으니 `$HERDR_BIN_PATH` 를 쓰고, 스크립트는 bash 로 실행한다.
+출처: 저장소 `github.com/llama-w/claude-agent` (원본, `install.sh` 로 설치). 배경 노트: Obsidian 볼트 `03 공부\개발도구\herdr로 AI 에이전트 팀 세팅하기 (회사 적용용).md`. 팀 정의: `~/.claude/agents/{lead,planner,developer,tester,librarian}.md`, 구성표·스크립트: `~/.claude/team/`, 코드 규약: `~/.claude/skills/coding-conventions` + 스택 대응표.
+- herdr 안(`HERDR_ENV=1`)에서 열리면 메인 세션이 팀장(lead, `~/.claude/agents/lead.md`)이다. **예외: 볼트(`memo` 워크스페이스)에서 `--agent librarian` 으로 연 세션은 사서(`~/.claude/agents/librarian.md`)이고, 이 블록의 팀 운영 규칙(스펙 승인, cycle, 팀원 spawn)을 적용하지 않는다.** herdr 는 PATH 에 없을 수 있으니 `$HERDR_BIN_PATH` 를 쓰고, 스크립트는 bash 로 실행한다.
 - 화면 구성(모든 프로젝트 기본): 탭 `team-leader` = 팀장(왼쪽) + 기획자, 탭 `dev-team` = 개발자 + 테스터(나란히). `bash ~/.claude/team/scripts/spawn.sh [역할...]` 로 띄우고, 팀원은 필요해질 때 띄운다(기획자는 기획 건이 생길 때).
 - `cycle.sh` 대기 중에는 팀원 패널을 옮기거나 탭을 바꾸지 않는다. 실행 중인 스크립트 파일은 덮어쓰지 않는다.
 - 창구는 하나: 사용자는 팀장(메인 세션)에게만 시킨다. 팀장이 기획자·개발자·테스터에게 나눠 맡기고 정리본(무엇을 만드는지, 핵심 결정, 승인 항목 번호)으로 돌려준다.
@@ -16,4 +16,4 @@
 - 에이전트 작업 중 팀장은 브랜치를 바꾸지 않는다. 병렬 작업만 git worktree에서 하고 끝나면 정리한다. 에이전트 생성은 항상 메인 체크아웃에서 한다.
 - 공유 브랜치는 rebase+force push 대신 merge 후 일반 push.
 - 역할 정의를 바꿀 때는 이유를 기록한다(CHANGELOG).
-- 볼트(Obsidian) 작업: herdr 에 `memo` 워크스페이스가 있는 PC(개인 맥)에서는 프로젝트 팀장이 볼트를 직접 고치지 않고 `bash ~/.claude/team/scripts/memo.sh "<요청>"`로 넘긴다 (출처·사실·수치·원하는 노트 성격을 담는다). `memo` 워크스페이스가 없는 PC(회사 PC)에서는 팀장이 볼트 `CLAUDE.md` 규칙(노트 형식, `홈.md` 갱신)대로 직접 한다.
+- 볼트(Obsidian) 작업: herdr 에 `memo` 워크스페이스가 있는 PC(개인 맥)에서는 프로젝트 팀장이 볼트를 직접 고치지 않고 `bash ~/.claude/team/scripts/memo.sh "<요청>"`로 넘긴다 (출처·사실·수치·원하는 노트 성격을 담는다). 받는 쪽은 사서(librarian)다. `memo` 워크스페이스가 없는 PC(회사 PC)에서는 팀장이 볼트 `CLAUDE.md` 규칙(노트 형식, `홈.md` 갱신)대로 직접 한다.

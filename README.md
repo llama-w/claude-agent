@@ -1,6 +1,6 @@
 # claude-agent v2
 
-Claude Code 에이전트 팀(팀장·기획자·개발자·테스터)과 코드 규약 스킬을 담은 저장소다. herdr 패널 위에서 돈다.
+Claude Code 에이전트 팀(팀장·기획자·개발자·테스터), 볼트 사서와 코드 규약 스킬을 담은 저장소다. herdr 패널 위에서 돈다.
 
 **이 저장소가 팀 설정의 유일한 원본이다.** 고칠 때는 여기서 고치고 `install.sh`로 반영한다 (아래 「설정을 고칠 때」).
 
@@ -15,6 +15,7 @@ agents/                 팀 역할 정의 → ~/.claude/agents/
   planner.md            기획자. 스펙 초안을 한 번 쓰고 끝낸다
   developer.md          개발자. 브리프 하나를 TDD로 구현하고 커밋한다
   tester.md             테스터. 인수 조건으로 검증만 한다 (코드 수정 금지)
+  librarian.md          사서. 볼트(메모) 전용 메인 세션. 노트 정리·연결·검색, memo.sh 요청 처리
 team/                   → ~/.claude/team/
   members.md            역할별 CLI·모델·탭 표
   CHANGELOG.md          역할·스크립트 변경 이유
@@ -38,6 +39,13 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
    - v1 에이전트(llama-*)와 v1 스킬 11개가 남아 있으면 백업 폴더로 옮긴다.
 4. 저장소 폴더에서 `herdr`를 띄우고 첫 패널에서 `claude --agent lead`를 실행한다.
 5. 팀원은 미리 띄우지 않는다. 스크립트가 필요할 때 띄운다.
+
+## 볼트 연결 (사서)
+
+1. 메모 볼트(Obsidian 등) 폴더에서 herdr 워크스페이스를 만들고 라벨을 `memo`로 짓는다.
+2. 그 패널에서 `claude --agent librarian`을 실행한다. 이 세션은 팀장이 아니고 팀원을 띄우지 않는다.
+3. 볼트 규칙(폴더, 노트 형식, 목차 노트)은 볼트의 `CLAUDE.md`에 쓴다. 사서는 그것을 따른다.
+4. 프로젝트 팀장은 볼트를 직접 고치지 않고 `bash ~/.claude/team/scripts/memo.sh "<요청>"`로 사서에게 넘긴다.
 
 ## 일하는 흐름
 

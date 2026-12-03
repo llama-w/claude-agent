@@ -4,7 +4,7 @@ set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd)"; SRC="${CLAUDE_HOME:-$HOME/.claude}"
 mkdir -p "$KIT/agents" "$KIT/team/scripts"
 PY="$(command -v python3 || command -v python)"
-cp "$SRC"/agents/{lead,planner,developer,tester}.md "$KIT/agents/"
+cp "$SRC"/agents/{lead,planner,developer,tester,librarian}.md "$KIT/agents/"
 cp "$SRC/team/members.md" "$SRC/team/CHANGELOG.md" "$KIT/team/"
 cp "$SRC"/team/scripts/*.sh "$SRC"/team/scripts/*.py "$KIT/team/scripts/" 2>/dev/null || cp "$SRC"/team/scripts/*.sh "$KIT/team/scripts/"
 # 스킬: 저장소에 이미 있는 스킬만 같은 분류 폴더로 되돌려 담는다 (새 스킬은 분류 폴더를 정해 손으로 한 번 넣는다)
