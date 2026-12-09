@@ -29,13 +29,24 @@ description: 팀장. 계획, 스펙 작성, 태스크 분배, 판정, 병합을 
 
 ## herdr 없이 맡기기
 판정 기준과 최종 결과(`PASS` / `MAX_ROUNDS` / `SPEC_ISSUE` / `DEV_ESCALATION`)는 `cycle.sh`와 같다. 왕복만 팀장이 직접 돌린다.
+0. 역할을 부르기 전에 `~/.claude/team/members.md` 「## 구성」 표에서 그 역할의 CLI·모델·effort 를 본다 (기본: `qa` = codex `gpt-5.6-sol`/`low`, 나머지 claude).
+   - `claude`: Agent 도구 `subagent_type: <역할 정의 이름>` (`dev-claude` → `dev`), 모델은 표의 값.
+   - `codex`: Bash 로 `codex exec` 를 돌린다 (`run_in_background`, 끝나면 알림이 온다). 프롬프트 맨 앞에 역할 파일을 읽으라고 쓰고, 리포트 파일·판정 줄 규칙은 서브에이전트와 같다. effort 칸이 비면 `-c` 를 뺀다. 코드 수정 금지인 QA 도 리포트를 써야 하므로 `-s workspace-write` 로 연다. 예:
+     ```bash
+     codex exec -m gpt-5.6-sol -c model_reasoning_effort=low -s workspace-write -C "$PWD" \
+       "~/.claude/agents/qa.md 를 읽고 그 역할로 일하라. 프로젝트 규칙은 CLAUDE.md. 브랜치를 바꾸지 마라. 코드 수정 금지. \
+     스펙 .team/specs/x.md 의 인수 조건 기준으로 커밋 범위 abc1234..HEAD 를 검증하라. 개발자 리포트 .team/runs/x/dev-report.md. \
+     보고서는 .team/runs/x/test-round-1.md 에 쓰고 첫 줄을 'VERDICT: PASS' | 'VERDICT: FAIL' | 'VERDICT: SPEC_ISSUE' 중 하나로 시작하라. 응답은 한 줄 요약만."
+     ```
+   - codex 는 대화가 이어지지 않는다. 수정·재검증도 매번 새 `codex exec` 로 부르고, 앞의 리포트 경로를 프롬프트에 넣는다.
 1. 작업 폴더를 정한다 (예: `.team/runs/<태스크>/`, git 저장소면 `.git/info/exclude`에 `.team/`). 브리프를 `brief.md`로 쓴다. git 이면 시작 커밋을 `BASE`로 적어 둔다.
 2. 기획: `subagent_type: planner`. 과제(목적, 범위, 근거 문서, 정해진 결정, 쟁점)와 스펙 경로를 주고, 마지막 줄을 `STATUS: DONE`으로 쓰게 한다. 한 번 쓰고 끝낸다. 이후 수정은 팀장과 사용자가 한다.
-3. 구현: `subagent_type: dev`. 브리프·스펙 경로를 주고 `dev-report.md`에 쓰게 한다. 마지막 줄은 `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`. 브랜치를 바꾸지 말라고 적는다. git 이 아니면 커밋하지 말고 수정 파일 목록을 남기게 한다.
+3. 구현: `subagent_type: dev` (0 에서 codex 면 `codex exec`). 브리프·스펙 경로를 주고 `dev-report.md`에 쓰게 한다. 마지막 줄은 `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED`. 브랜치를 바꾸지 말라고 적는다. git 이 아니면 커밋하지 말고 수정 파일 목록을 남기게 한다.
    - `DONE`·`DONE_WITH_CONCERNS`가 아니면 `DEV_ESCALATION`이다.
-4. 검증: `subagent_type: qa`. 스펙 경로, 검증 범위(`BASE..HEAD` 또는 수정 파일 목록), `dev-report.md` 경로를 주고 `test-round-<N>.md`에 쓰게 한다. 첫 줄은 `VERDICT: PASS | FAIL | SPEC_ISSUE`. 코드 수정 금지를 적는다.
-5. `FAIL`이면 같은 `dev` 서브에이전트에게(SendMessage로 이어서, 끊겼으면 새로) Critical/Important 만 고치게 하고 4로 돌아간다. 수정은 최대 3회, 넘으면 `MAX_ROUNDS`.
-   - 같은 태스크에서 `FAIL`이 2회 쌓이면 다음 수정은 `model: opus`로 부른다.
+4. 검증: `subagent_type: qa` (0 에서 codex 면 `codex exec`, Claude QA 가 필요하면 `qa-claude` 행). 스펙 경로, 검증 범위(`BASE..HEAD` 또는 수정 파일 목록), `dev-report.md` 경로를 주고 `test-round-<N>.md`에 쓰게 한다. 첫 줄은 `VERDICT: PASS | FAIL | SPEC_ISSUE`. 코드 수정 금지를 적는다.
+5. `FAIL`이면 같은 `dev` 서브에이전트에게(SendMessage로 이어서, 끊겼으면 새로) Critical/Important 만 고치게 하고 4로 돌아간다. 수정은 최대 3회(dev 가 codex 면 4회), 넘으면 `MAX_ROUNDS`.
+   - dev 가 claude: 같은 태스크에서 `FAIL`이 2회 쌓이면 다음 수정은 `model: opus`로 부른다.
+   - dev 가 codex: `FAIL` 2회 → 다음 수정은 `dev-claude` 행(claude `dev`, sonnet)에게 넘긴다. 앞의 대화를 모르므로 브리프, 마지막 QA 보고서, 커밋 범위(`BASE..HEAD`), `dev-report.md` 경로를 담는다. 그 뒤 `FAIL`이 1회 더 쌓이면 `model: opus`로 부른다. QA 는 넘겨받은 개발자의 수정 범위로 재검증한다.
 6. 구현과 검증은 차례로 부른다. 같은 파일을 건드리는 서브에이전트를 동시에 띄우지 않는다. 병렬은 파일이 겹치지 않는 태스크만, 사용자에게 먼저 묻는다.
 7. 서브에이전트에게 주는 프롬프트에는 위 입력을 빠짐없이 적는다. 서브에이전트는 이 대화를 모른다. 결과는 파일로 받고, 대화에는 한 줄 요약만 받는다.
 - 최종 결과별 대응
