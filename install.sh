@@ -3,8 +3,9 @@
 # 사용: bash install.sh            (Git Bash / WSL / macOS / Linux)
 #       DRY_RUN=1 bash install.sh   (무엇을 할지만 출력)
 # 하는 일
-#   1) 필요 도구 확인 (claude, herdr, python, git)
-#   2) ~/.claude/agents/{chief,planner,dev,qa,librarian}.md, ~/.claude/team/ 설치 (기존 파일은 백업)
+#   1) 필요 도구 확인 (claude, herdr, python, git, codex)
+#   2) ~/.claude/agents/{chief,planner,dev,qa,librarian}.md, ~/.claude/team/ 설치 (바뀌는 기존 파일만 백업,
+#      backup-team-* 는 최근 KEEP_BACKUPS(기본 5)개만 남김)
 #   2-1) skills/<분류>/<이름>/ → ~/.claude/skills/<이름>/ 설치 (분류 폴더는 저장소 정리용, 설치할 때는 펼친다)
 #   3) ~/.claude/CLAUDE.md 에 「AI 에이전트 팀 운영 방식」 블록 넣기/교체 (표시 줄 사이만 바꿈)
 #   4) herdr 가 있으면 Claude Code 연동(herdr integration install claude)
@@ -22,6 +23,7 @@ H="${HERDR_BIN_PATH:-$(command -v herdr || true)}"
 [ -n "$H" ] && ok "herdr ($H)" || warn "herdr 없음 → Windows: powershell -ExecutionPolicy Bypass -c \"irm https://herdr.dev/install.ps1 | iex\" / macOS·Linux: curl -fsSL https://herdr.dev/install.sh | sh"
 { command -v python3 || command -v python; } >/dev/null && ok "python" || warn "python 없음 (스크립트가 herdr JSON 을 python 으로 읽음)"
 command -v git >/dev/null && ok "git" || warn "git 없음"
+command -v codex >/dev/null && ok "codex" || warn "codex 없음 (members.md 에서 CLI 가 codex 인 역할, 기본 qa) → npm install -g @openai/codex 후 codex login"
 
 cd "$KIT"
 # 스크립트 회귀 검사 ($변수 뒤 한글). 실패하면 아무것도 설치하지 않는다. SKIP_CHECK=1 이면 건너뜀.
@@ -67,11 +69,11 @@ done
 echo "3) ~/.claude/CLAUDE.md 팀 블록"
 CM="$DEST/CLAUDE.md"; B="<!-- agent-team:start -->"; E="<!-- agent-team:end -->"
 if [ -z "${DRY_RUN:-}" ]; then
-  touch "$CM"; [ -s "$CM" ] && { mkdir -p "$BAK"; cp "$CM" "$BAK/CLAUDE.md"; }
+  touch "$CM"; NEWCM="$(mktemp)"
   PY="$(command -v python3 || command -v python)"
-  "$PY" - "$CM" "$KIT/claude-md-team-block.md" "$B" "$E" <<'PYEOF'
+  "$PY" - "$CM" "$KIT/claude-md-team-block.md" "$B" "$E" "$NEWCM" <<'PYEOF'
 import sys, re
-cm, blk, b, e = sys.argv[1:5]
+cm, blk, b, e, out = sys.argv[1:6]
 s = open(cm, encoding='utf-8').read(); block = open(blk, encoding='utf-8').read().strip()
 new = f"{b}\n{block}\n{e}"
 if b in s and e in s:
@@ -80,10 +82,21 @@ else:
     # 표시 줄 없이 같은 제목 블록이 이미 있으면 그 블록을 교체, 없으면 끝에 추가
     m = re.search(r"^# AI 에이전트 팀 운영 방식\n.*?(?=^# |\Z)", s, flags=re.S | re.M)
     s = (s[:m.start()] + new + "\n\n" + s[m.end():]) if m else (s.rstrip() + "\n\n" + new + "\n")
-open(cm, 'w', encoding='utf-8').write(s)
+open(out, 'w', encoding='utf-8').write(s)
 PYEOF
-  ok "팀 블록 반영"
+  # 내용이 바뀔 때만 백업하고 덮어쓴다 (바뀐 파일이 없으면 백업 폴더를 만들지 않는다)
+  if cmp -s "$NEWCM" "$CM"; then rm -f "$NEWCM"; ok "팀 블록 그대로"
+  else [ -s "$CM" ] && { mkdir -p "$BAK"; cp "$CM" "$BAK/CLAUDE.md"; }; cat "$NEWCM" > "$CM"; rm -f "$NEWCM"; ok "팀 블록 반영"; fi
 else echo "[dry] $CM 에 팀 블록 넣기/교체"; fi
+
+# 백업은 최근 KEEP_BACKUPS(기본 5)개만 남긴다. 폴더 이름(시각)순 = 오래된 순.
+KEEP="${KEEP_BACKUPS:-5}"
+baks="$(ls -d "$DEST"/backup-team-* 2>/dev/null | sort || true)"
+nb="$(printf '%s' "$baks" | grep -c . || true)"
+if [ "$nb" -gt "$KEEP" ]; then
+  printf '%s\n' "$baks" | head -n "$((nb-KEEP))" | while IFS= read -r d; do run rm -rf "$d"; done
+  ok "오래된 백업 $((nb-KEEP))개 정리 (최근 ${KEEP}개 남김)"
+fi
 
 echo "4) herdr ↔ Claude Code 연동"
 if [ -n "$H" ]; then run "$H" integration install claude && ok "integration 설치" || warn "integration 실패 — 수동: herdr integration install claude"; else warn "herdr 설치 후 다시 실행"; fi
