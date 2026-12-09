@@ -31,6 +31,12 @@ if [ -z "${SKIP_CHECK:-}" ]; then
   bash "$KIT/team/scripts/check-scripts.sh" || { warn "스크립트 검사 실패 → \$변수 뒤 한글은 \${변수} 로 고친 뒤 다시 실행 (건너뛰기: SKIP_CHECK=1)"; exit 1; }
   ok "스크립트 검사"
 fi
+# CLAUDE.md 팀 블록(3)은 python 으로 고친다. 없으면 파일을 하나도 바꾸기 전에 멈춘다 (반쯤 설치된 상태를 남기지 않음).
+PY="$(command -v python3 || command -v python || true)"
+if [ -z "$PY" ]; then
+  if [ -n "${DRY_RUN:-}" ]; then echo "[dry] python 없음 → 실제 실행이면 여기서 멈춤"
+  else warn "python 없음 → 설치한 뒤 다시 실행 (아무것도 설치하지 않았다)"; exit 1; fi
+fi
 echo "2) 팀 파일 설치 → $DEST (기존 것은 $BAK 로 백업)"
 run mkdir -p "$DEST/agents" "$DEST/team/scripts"
 for f in agents/chief.md agents/planner.md agents/dev.md agents/qa.md agents/librarian.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
@@ -70,7 +76,6 @@ echo "3) ~/.claude/CLAUDE.md 팀 블록"
 CM="$DEST/CLAUDE.md"; B="<!-- agent-team:start -->"; E="<!-- agent-team:end -->"
 if [ -z "${DRY_RUN:-}" ]; then
   touch "$CM"; NEWCM="$(mktemp)"
-  PY="$(command -v python3 || command -v python)"
   "$PY" - "$CM" "$KIT/claude-md-team-block.md" "$B" "$E" "$NEWCM" <<'PYEOF'
 import sys, re
 cm, blk, b, e, out = sys.argv[1:6]
