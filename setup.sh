@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# 명령 하나로 설치·업데이트 (macOS / Linux / Git Bash). Windows PowerShell 은 setup.ps1 이 이 파일을 부른다.
+# 사용: bash setup.sh [--no-pull] [--yes] [--dry-run]
+#   --no-pull  git pull 을 건너뛴다 (커밋 안 된 변경이 있어도 계속)
+#   --yes      없는 도구를 묻지 않고 설치한다 (기본은 묻고, 답이 없으면 N)
+#   --dry-run  pull·설치·도구 설치를 하지 않고 할 일만 출력 (= DRY_RUN=1)
+# 하는 일: 저장소 pull → 스크립트 검사 → 실행 중인 cycle.sh/ask.sh 확인 → 도구 확인(git, python, claude, herdr, codex)
+#          → install.sh → 로그인 상태 → 요약 표
+# 테스트용: SETUP_PROC_LIST 가 있으면 프로세스 목록 대신 그 내용을 쓴다.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+ORIG_ARGS=("$@")
+NO_PULL=""; YES=""; DRY="${DRY_RUN:-}"
+for a in "$@"; do
+  case "$a" in
+    --no-pull) NO_PULL=1 ;;
+    --yes|-y) YES=1 ;;
+    --dry-run) DRY=1 ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    *) echo "모르는 옵션: $a (사용: bash setup.sh [--no-pull] [--yes] [--dry-run])" >&2; exit 2 ;;
+  esac
+done
+ok() { echo "  ✔ $*"; }; warn() { echo "  ! $*"; }; die() { echo "  ✖ $*" >&2; exit 1; }
+
+# 1) 저장소
+cd "$ROOT"
+echo "1) 저장소 $ROOT"
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "git 저장소가 아니다. git clone 으로 받은 폴더에서 실행한다."
+
+# 2) pull
+echo "2) 업데이트"
+if [ -n "$NO_PULL" ]; then
+  ok "pull 건너뜀 (--no-pull)"
+elif [ -n "$(git status --porcelain)" ]; then
+  git status --short >&2
+  die "커밋 안 된 변경이 있어 pull 하지 않았다. 커밋/되돌린 뒤 다시 실행하거나, 이대로 설치하려면 --no-pull"
+elif [ -n "$DRY" ]; then
+  echo "  [dry] git pull --ff-only"
+else
+  before="$(git rev-parse HEAD)"
+  git pull --ff-only || die "git pull --ff-only 실패 (위 메시지 확인: 로컬 커밋이 갈라졌거나 원격에 닿지 못함)"
+  if [ "$(git rev-parse HEAD)" != "$before" ]; then
+    ok "새 커밋 받음 → 새 setup.sh 로 다시 실행"
+    exec bash "$ROOT/setup.sh" --no-pull ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
+  fi
+  ok "이미 최신"
+fi
+COMMIT="$(git rev-parse --short HEAD)"
+
+# 3) 스크립트 검사
+echo "3) 스크립트 검사"
+bash "$ROOT/team/scripts/check-scripts.sh" "$ROOT/team/scripts" "$ROOT/setup.sh" "$ROOT/install.sh" \
+  || die "스크립트 검사 실패 → \$변수 뒤 한글은 \${변수} 로 고친 뒤 다시 실행"
+ok "통과"
+
+# 4) 실행 중 검사: 설치본 cycle.sh/ask.sh 가 돌고 있으면 덮어쓰지 않는다
+echo "4) 실행 중인 팀 스크립트 확인"
+proc_list() {
+  if [ -n "${SETUP_PROC_LIST+x}" ]; then printf '%s\n' "$SETUP_PROC_LIST"; return; fi
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | ForEach-Object CommandLine" 2>/dev/null | tr -d '\r' || true ;;
+    *) ps -axo command 2>/dev/null || ps -ef 2>/dev/null || true ;;
+  esac
+}
+# 인터프리터(bash/sh)로 실행 중이거나 스크립트를 직접 실행 중인 줄만 본다 (less cycle.sh 등은 제외)
+RUN_PAT='(^|[[:space:]/])(ba)?sh(\.exe)?"?[[:space:]]+("?[^[:space:]]*[/\\])?(cycle|ask)\.sh"?([[:space:]]|$)|^("?[^[:space:]]*/)?(cycle|ask)\.sh"?([[:space:]]|$)'
+running="$(proc_list | grep -E "$RUN_PAT" || true)"
+if [ -n "$running" ]; then
+  printf '    %s\n' "$running" >&2
+  die "cycle.sh / ask.sh 가 실행 중이라 설치하지 않았다 (설치본을 덮어쓰지 않기 위해). 끝난 뒤 다시 실행한다."
+fi
+ok "없음"
+
+# 5) 도구
+echo "5) 도구 확인"
+OS="$(uname -s)"
+PM=""; command -v brew >/dev/null 2>&1 && PM=brew
+[ -z "$PM" ] && { command -v winget >/dev/null 2>&1 || command -v winget.exe >/dev/null 2>&1; } && PM=winget
+has() {
+  case "$1" in
+    python) command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1 ;;
+    herdr) [ -n "${HERDR_BIN_PATH:-}" ] && [ -x "$HERDR_BIN_PATH" ] || command -v herdr >/dev/null 2>&1 ;;
+    *) command -v "$1" >/dev/null 2>&1 ;;
+  esac
+}
+install_cmd() {  # 설치 수단으로 깔 명령 (없으면 빈 줄)
+  case "$PM:$1" in
+    brew:git) echo "brew install git" ;;
+    brew:python) echo "brew install python" ;;
+    brew:claude) echo "brew install --cask claude-code" ;;
+    brew:codex) echo "brew install --cask codex" ;;
+    winget:git) echo "winget install --id Git.Git -e" ;;
+    winget:python) echo "winget install --id Python.Python.3.12 -e" ;;
+    winget:claude) echo "winget install --id Anthropic.ClaudeCode -e" ;;
+    *) echo "" ;;
+  esac
+}
+guide() {  # 직접 설치 안내
+  case "$1" in
+    git) echo "https://git-scm.com/downloads" ;;
+    python) echo "https://www.python.org/downloads/" ;;
+    claude) echo "https://docs.claude.com/claude-code (curl -fsSL https://claude.ai/install.sh | bash)" ;;
+    herdr) case "$OS" in MINGW*|MSYS*|CYGWIN*) echo "powershell -ExecutionPolicy Bypass -c \"irm https://herdr.dev/install.ps1 | iex\"" ;;
+                         *) echo "curl -fsSL https://herdr.dev/install.sh | sh" ;; esac ;;
+    codex) echo "npm install -g @openai/codex" ;;
+  esac
+}
+TOOLS="git python claude herdr codex"
+for t in $TOOLS; do
+  if has "$t"; then ok "$t"; continue; fi
+  cmd="$(install_cmd "$t")"
+  if [ -z "$cmd" ]; then warn "$t 없음 → 직접 설치: $(guide "$t")"; continue; fi
+  if [ -n "$DRY" ]; then echo "  [dry] $t 없음 → $cmd"; continue; fi
+  ans=n
+  if [ -n "$YES" ]; then ans=y
+  else
+    printf '  ? %s 없음. 설치할까요: %s [y/N] ' "$t" "$cmd"
+    read -r ans || ans=n; echo
+  fi
+  case "$ans" in
+    y|Y|yes|YES)
+      if $cmd; then has "$t" && ok "$t 설치됨" || warn "$t 설치 명령은 끝났지만 PATH 에 없다 → 새 터미널에서 다시 실행"
+      else warn "$t 설치 실패 → 직접 설치: $(guide "$t")"; fi ;;
+    *) warn "$t 설치 안 함 → 나중에: $cmd (또는 $(guide "$t"))" ;;
+  esac
+done
+
+# 6) install.sh
+echo "6) 팀 파일 설치 (install.sh)"
+set +e
+if [ -n "$DRY" ]; then DRY_RUN=1 SKIP_CHECK=1 bash "$ROOT/install.sh"; else SKIP_CHECK=1 bash "$ROOT/install.sh"; fi
+irc=$?
+set -e
+if [ "$irc" = 0 ]; then INSTALL="✅"; [ -n "$DRY" ] && INSTALL="✅ (dry-run)"; else INSTALL="❌ (exit $irc)"; fi
+
+# 7) 로그인 상태
+echo "7) 로그인 상태"
+LOGIN_CLAUDE="-"; LOGIN_CODEX="-"
+if has claude; then
+  chelp="$(claude --help 2>/dev/null || true)"
+  if printf '%s\n' "$chelp" | grep -qE '^[[:space:]]+auth[[:space:]]'; then
+    if claude auth status >/dev/null 2>&1; then LOGIN_CLAUDE="✅"; ok "claude 로그인됨"
+    else LOGIN_CLAUDE="❌"; warn "claude 로그인 안 됨 → claude auth login"; fi
+  else LOGIN_CLAUDE="?"; warn "claude 로그인 확인 명령 없음 → claude 를 실행해 /login"; fi
+fi
+if has codex; then
+  if codex login status >/dev/null 2>&1; then LOGIN_CODEX="✅"; ok "codex 로그인됨"
+  else LOGIN_CODEX="❌"; warn "codex 로그인 안 됨 → codex login"; fi
+fi
+
+# 8) 요약
+echo
+echo "요약"
+echo "  | 항목 | 상태 |"
+echo "  |---|---|"
+echo "  | 저장소 커밋 | $COMMIT |"
+echo "  | 설치 | $INSTALL |"
+for t in $TOOLS; do if has "$t"; then echo "  | $t | ✅ |"; else echo "  | $t | ❌ |"; fi; done
+echo "  | claude 로그인 | $LOGIN_CLAUDE |"
+echo "  | codex 로그인 | $LOGIN_CODEX |"
+exit "$irc"

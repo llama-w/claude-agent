@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# setup.sh / install.sh / setup.ps1 / README 단위 테스트 (스펙 .team/specs/setup.md AC1~AC6).
+# 실제 ~/.claude, brew/winget, 프로세스 목록, 이 저장소의 git pull 은 쓰지 않는다:
+#   CLAUDE_HOME=임시 폴더, PATH=필요한 도구만 링크한 임시 bin(+가짜 brew·claude·codex),
+#   SETUP_PROC_LIST=가짜 프로세스 목록, 임시 origin/clone 저장소.
+# 사용: bash tests/setup.test.sh
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+fail=0
+pass() { echo "  ok   $*"; }
+bad() { echo "  FAIL $*"; fail=1; }
+
+SYS_PATH="$PATH"
+# mkbin <폴더> <도구...> : 지금 PATH 에서 찾은 도구만 링크한 bin 폴더
+mkbin() {
+  local d="$1" t p; shift; mkdir -p "$d"
+  for t in "$@"; do p="$(PATH="$SYS_PATH" command -v "$t" || true)"; [ -n "$p" ] && ln -sf "$p" "$d/$t"; done
+}
+BASE_TOOLS="bash sh env ps grep sed awk date cp mkdir cmp diff chmod mv rm ls sort dirname basename touch cat head tail mktemp uname tr wc cut xargs find tee printf sleep"
+mkbin "$TMP/bin-nopy" $BASE_TOOLS git
+mkbin "$TMP/bin-py" $BASE_TOOLS git python3
+
+# 가짜 도구: 받은 인자를 로그에 남긴다
+fake() {  # fake <폴더> <이름> <exit> [출력]
+  mkdir -p "$1"
+  printf '#!/bin/sh\necho "%s $*" >> "%s/calls.log"\n%s\nexit %s\n' "$2" "$TMP" "${4:+echo \"$4\"}" "$3" > "$1/$2"
+  chmod +x "$1/$2"
+}
+fake "$TMP/brew-ok" brew 0
+fake "$TMP/brew-bad" brew 1
+calls() { cat "$TMP/calls.log" 2>/dev/null || true; }
+
+# 임시 origin + 작업 clone (저장소 파일 복사본)
+G() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@"; }
+SRC="$TMP/src"; mkdir -p "$SRC"
+( cd "$ROOT" && cp -R agents team skills install.sh setup.sh claude-md-team-block.md "$SRC/" )
+find "$SRC" -name __pycache__ -type d -prune -exec rm -rf {} +
+G init -q "$SRC"; G -C "$SRC" add -A; G -C "$SRC" commit -qm init
+G clone -q --bare "$SRC" "$TMP/origin.git"
+G -C "$SRC" remote add origin "$TMP/origin.git"
+newkit() {  # newkit <폴더> : origin 을 clone
+  rm -rf "$1"; G clone -q "$TMP/origin.git" "$1"
+}
+upstream_commit() {  # origin 에 커밋 하나 추가
+  echo "x$RANDOM" >> "$SRC/team/members.md"; G -C "$SRC" commit -qam up; G -C "$SRC" push -q origin HEAD:main
+}
+# run_setup <kit> <bin> <home> [옵션...] : stdin 없음, 프로세스 목록 비움 (SETUP_PROC_LIST 가 이미 있으면 그대로)
+run_setup() {
+  local kit="$1" bin="$2" home="$3"; shift 3
+  set +e
+  out="$(env -i HOME="$TMP/userhome" PATH="$bin" CLAUDE_HOME="$home" SETUP_PROC_LIST="${PROCS-}" \
+        bash "$kit/setup.sh" "$@" </dev/null 2>&1)"; rc=$?
+  set -e
+}
+head_of() { git -C "$1" rev-parse HEAD; }
+mkdir -p "$TMP/userhome"
+
+# ---------- AC1 ----------
+K="$TMP/k1"; newkit "$K"; upstream_commit
+echo dirty >> "$K/team/members.md"; h0="$(head_of "$K")"
+PROCS=""; run_setup "$K" "$TMP/bin-py" "$TMP/h1"
+if [ "$rc" != 0 ] && [ "$(head_of "$K")" = "$h0" ] && [ ! -e "$TMP/h1" ] && printf '%s' "$out" | grep -q -- '--no-pull'; then
+  pass "ac1_dirty_stops"; else bad "ac1_dirty_stops: rc=$rc $out"; fi
+run_setup "$K" "$TMP/bin-py" "$TMP/h1b" --no-pull
+if [ "$rc" = 0 ] && [ "$(head_of "$K")" = "$h0" ] && [ -f "$TMP/h1b/agents/chief.md" ]; then
+  pass "ac1_no_pull_continues"; else bad "ac1_no_pull_continues: rc=$rc $out"; fi
+
+K="$TMP/k1c"; newkit "$K"; upstream_commit
+run_setup "$K" "$TMP/bin-py" "$TMP/h1c" --dry-run
+if [ "$rc" = 0 ] && [ "$(head_of "$K")" != "$(head_of "$TMP/origin.git")" ] && [ ! -e "$TMP/h1c" ]; then
+  pass "dry_run_no_pull_no_install"; else bad "dry_run_no_pull_no_install: rc=$rc $out"; fi
+run_setup "$K" "$TMP/bin-py" "$TMP/h1c"
+if [ "$rc" = 0 ] && [ "$(head_of "$K")" = "$(head_of "$TMP/origin.git")" ] && [ -f "$TMP/h1c/agents/chief.md" ]; then
+  pass "clean_pulls_and_installs"; else bad "clean_pulls_and_installs: rc=$rc $out"; fi
+if printf '%s' "$out" | grep -q "$(git -C "$K" rev-parse --short HEAD)"; then
+  pass "summary_commit"; else bad "summary_commit: $out"; fi
+
+# pull 실패 (ff 불가) → 멈춤
+K="$TMP/k1d"; newkit "$K"; upstream_commit
+echo local >> "$K/README.local"; G -C "$K" add README.local; G -C "$K" commit -qm local
+run_setup "$K" "$TMP/bin-py" "$TMP/h1d"
+if [ "$rc" != 0 ] && [ ! -e "$TMP/h1d" ]; then pass "pull_fail_stops"; else bad "pull_fail_stops: rc=$rc $out"; fi
+
+# git 저장소가 아니면 멈춤
+NG="$TMP/notgit"; mkdir -p "$NG"; cp -R "$SRC/." "$NG/"; rm -rf "$NG/.git"
+run_setup "$NG" "$TMP/bin-py" "$TMP/hng" --no-pull
+if [ "$rc" != 0 ] && [ ! -e "$TMP/hng" ]; then pass "not_git_stops"; else bad "not_git_stops: rc=$rc $out"; fi
+
+# 검사 실패 → 멈춤
+K="$TMP/kchk"; newkit "$K"
+printf '%s\n' '#!/usr/bin/env bash' 'echo "$round회차"' > "$K/team/scripts/broken.sh"
+run_setup "$K" "$TMP/bin-py" "$TMP/hchk" --no-pull
+if [ "$rc" != 0 ] && [ ! -e "$TMP/hchk" ] && printf '%s' "$out" | grep -q 'broken.sh:2:'; then
+  pass "check_scripts_fail_stops"; else bad "check_scripts_fail_stops: rc=$rc $out"; fi
+
+# ---------- AC2 ----------
+K="$TMP/k2"; newkit "$K"
+for p in "/bin/bash /Users/x/.claude/team/scripts/cycle.sh spec brief dir" "bash ask.sh planner a b" "/Users/x/.claude/team/scripts/cycle.sh a"; do
+  PROCS="$(printf '%s\n%s' "/usr/bin/login -pf x" "$p")"; run_setup "$K" "$TMP/bin-py" "$TMP/h2"
+  if [ "$rc" != 0 ] && [ ! -e "$TMP/h2" ]; then pass "ac2_running_stops [$p]"; else bad "ac2_running_stops [$p]: rc=$rc $out"; fi
+done
+for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak"; do
+  PROCS="$p"; run_setup "$K" "$TMP/bin-py" "$TMP/h2n"
+  if [ "$rc" = 0 ] && [ -d "$TMP/h2n" ]; then pass "ac2_not_running [$p]"; else bad "ac2_not_running [$p]: rc=$rc $out"; fi
+  rm -rf "$TMP/h2n"
+done
+PROCS=""
+
+# ---------- AC3 ----------
+K="$TMP/k3"; newkit "$K"; rm -f "$TMP/calls.log"
+mkbin "$TMP/bin3" $BASE_TOOLS git; ln -sf "$TMP/brew-ok/brew" "$TMP/bin3/brew"
+run_setup "$K" "$TMP/bin3" "$TMP/h3" --dry-run
+miss=""; for t in python claude herdr codex; do printf '%s' "$out" | grep -qi "$t" || miss="$miss $t"; done
+if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ ! -e "$TMP/h3" ] && [ -z "$miss" ] && printf '%s' "$out" | grep -q 'brew install'; then
+  pass "ac3_dry_run_guidance_only"; else bad "ac3_dry_run_guidance_only: rc=$rc miss=[$miss] calls=[$(calls)] $out"; fi
+
+mkbin "$TMP/bin3b" $BASE_TOOLS git python3; ln -sf "$TMP/brew-ok/brew" "$TMP/bin3b/brew"; rm -f "$TMP/calls.log"
+run_setup "$K" "$TMP/bin3b" "$TMP/h3b" --no-pull
+if [ "$rc" = 0 ] && [ -z "$(calls)" ] && printf '%s' "$out" | grep -q '\[y/N\]' && [ -f "$TMP/h3b/agents/chief.md" ]; then
+  pass "ac3_default_no"; else bad "ac3_default_no: rc=$rc calls=[$(calls)] $out"; fi
+
+rm -f "$TMP/calls.log"
+run_setup "$K" "$TMP/bin3b" "$TMP/h3c" --no-pull --yes
+if [ "$rc" = 0 ] && calls | grep -q '^brew install.*codex' && calls | grep -q '^brew install.*claude'; then
+  pass "yes_installs"; else bad "yes_installs: rc=$rc calls=[$(calls)] $out"; fi
+
+mkbin "$TMP/bin3d" $BASE_TOOLS git python3; ln -sf "$TMP/brew-bad/brew" "$TMP/bin3d/brew"; rm -f "$TMP/calls.log"
+run_setup "$K" "$TMP/bin3d" "$TMP/h3d" --no-pull --yes
+if [ "$rc" = 0 ] && [ -n "$(calls)" ] && [ -f "$TMP/h3d/agents/chief.md" ]; then
+  pass "install_fail_continues"; else bad "install_fail_continues: rc=$rc $out"; fi
+
+# 설치 수단 없음 → 안내만, 계속
+rm -f "$TMP/calls.log"
+run_setup "$K" "$TMP/bin-py" "$TMP/h3e" --no-pull --yes
+if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ -f "$TMP/h3e/agents/chief.md" ] && printf '%s' "$out" | grep -q 'codex'; then
+  pass "no_manager_guidance"; else bad "no_manager_guidance: rc=$rc $out"; fi
+
+# 로그인 상태: claude 미로그인, codex 로그인
+mkbin "$TMP/bin3f" $BASE_TOOLS git python3
+fake "$TMP/bin3f" claude 1 "  auth   Manage authentication"
+fake "$TMP/bin3f" codex 0 "Logged in using ChatGPT"
+run_setup "$K" "$TMP/bin3f" "$TMP/h3f" --no-pull
+if [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'claude auth login' && ! printf '%s' "$out" | grep -q 'codex login$'; then
+  pass "login_status"; else bad "login_status: rc=$rc $out"; fi
+
+# 모르는 옵션
+run_setup "$K" "$TMP/bin-py" "$TMP/hx" --force
+if [ "$rc" != 0 ] && [ ! -e "$TMP/hx" ]; then pass "unknown_option"; else bad "unknown_option: rc=$rc $out"; fi
+
+# ---------- AC4 (install.sh 백업) ----------
+inst() { env -i HOME="$TMP/userhome" PATH="$TMP/bin-py" CLAUDE_HOME="$1" ${KEEP:+KEEP_BACKUPS=$KEEP} bash "$ROOT/install.sh" >/dev/null 2>&1; }
+nbak() { ls -d "$1"/backup-team-* 2>/dev/null | wc -l | tr -d ' '; }
+H4="$TMP/h4"; mkdir -p "$H4/agents"; echo old > "$H4/agents/dev.md"; echo "# 내 설정" > "$H4/CLAUDE.md"
+inst "$H4"; n1="$(nbak "$H4")"; sleep 1; inst "$H4"; n2="$(nbak "$H4")"
+if [ "$n1" = 1 ] && [ "$n2" = 1 ]; then pass "ac4_no_new_backup"; else bad "ac4_no_new_backup: $n1 → $n2"; fi
+H4="$TMP/h4b"; inst "$H4"; sleep 1; inst "$H4"
+if [ "$(nbak "$H4")" = 0 ]; then pass "ac4_fresh_no_backup"; else bad "ac4_fresh_no_backup: $(nbak "$H4")"; fi
+
+H4="$TMP/h4c"; inst "$H4"
+for i in 1 2 3 4 5 6 7; do mkdir -p "$H4/backup-team-20200101-00000$i"; done
+echo changed >> "$H4/agents/qa.md"; inst "$H4"
+kept="$(cd "$H4" && ls -d backup-team-* | tr '\n' ' ')"
+if [ "$(nbak "$H4")" = 5 ] && [ ! -d "$H4/backup-team-20200101-000003" ] && [ -d "$H4/backup-team-20200101-000004" ] \
+   && [ -f "$(ls -d "$H4"/backup-team-2026* "$H4"/backup-team-20[3-9]* 2>/dev/null | head -1)/agents/qa.md" ]; then
+  pass "ac4_keep_5"; else bad "ac4_keep_5: $kept"; fi
+KEEP=2 inst "$H4"
+if [ "$(nbak "$H4")" = 2 ]; then pass "keep_backups_env"; else bad "keep_backups_env: $(nbak "$H4")"; fi
+KEEP=""
+
+# install.sh 도구 목록에 codex
+out="$(env -i HOME="$TMP/userhome" PATH="$TMP/bin-py" CLAUDE_HOME="$TMP/h4d" DRY_RUN=1 bash "$ROOT/install.sh" 2>&1 || true)"
+if printf '%s' "$out" | sed -n '/^1)/,/^2)/p' | grep -q 'codex 없음'; then
+  pass "install_checks_codex"; else bad "install_checks_codex"; fi
+
+# ---------- AC5 (setup.ps1 정적 확인) ----------
+PS="$ROOT/setup.ps1"
+if [ -f "$PS" ] && grep -q 'bin\\bash.exe' "$PS" && grep -qi 'System32' "$PS" && grep -q 'LASTEXITCODE' "$PS" \
+   && grep -q 'Git.Git' "$PS" && grep -q 'setup.sh' "$PS"; then
+  gi="$(grep -n 'bin\\bash.exe' "$PS" | head -1 | cut -d: -f1)"; pi="$(grep -n 'Get-Command bash' "$PS" | head -1 | cut -d: -f1)"
+  if [ -n "$gi" ] && [ -n "$pi" ] && [ "$gi" -lt "$pi" ]; then pass "ac5_ps1_static"; else bad "ac5_ps1_static: 순서 git($gi) → PATH bash($pi)"; fi
+else bad "ac5_ps1_static: 필수 요소 없음"; fi
+if command -v pwsh >/dev/null; then echo "  (pwsh 있음: 수동 실행 확인 필요)"; else echo "  (pwsh 없음: AC5 는 정적 확인만)"; fi
+
+# ---------- AC6 (README 설치 절) ----------
+sect="$(awk '/^## 설치/{f=1;next} f&&/^## /{exit} f' "$ROOT/README.md")"
+first="$(printf '%s\n' "$sect" | grep -E 'setup\.(sh|ps1)' | head -4)"
+if printf '%s\n' "$first" | sed -n 1p | grep -q 'git clone.*setup.sh' && printf '%s\n' "$first" | sed -n 2p | grep -q 'setup.sh' \
+   && printf '%s\n' "$first" | sed -n 3p | grep -q 'git clone.*setup.ps1' && printf '%s\n' "$first" | sed -n 4p | grep -q 'ExecutionPolicy Bypass -File.*setup.ps1'; then
+  pass "ac6_readme"; else bad "ac6_readme: $first"; fi
+
+# ---------- 새 스크립트 검사 ----------
+if bash "$ROOT/team/scripts/check-scripts.sh" "$ROOT/setup.sh" "$ROOT/install.sh"; then pass "check_scripts_new"; else bad "check_scripts_new"; fi
+
+[ "$fail" = 0 ] && echo "전부 통과" || { echo "실패 있음"; exit 1; }
