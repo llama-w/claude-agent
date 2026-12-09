@@ -42,7 +42,9 @@ role_prompt() { echo "~/.claude/agents/$(role_base "$1").md 를 읽고 그 역�
 launch_args() {
   case "$2" in
     claude) ARGS=(--agent "$(role_base "$1")" --model "$3"); [ -n "$4" ] && ARGS+=(--effort "$4") ;;
-    codex)  ARGS=(-m "$3"); [ -n "$4" ] && ARGS+=(-c "model_reasoning_effort=$4") ;;
+    codex)  ARGS=(-m "$3"); [ -n "$4" ] && ARGS+=(-c "model_reasoning_effort=$4")
+            # QA 는 사람 없이 테스트·빌드·시뮬레이터를 돌려야 해서 승인 없이 실행한다 (저장소 밖 쓰기 필요). 코드 수정 금지는 역할 규칙으로 지킨다
+            [ "$(role_base "$1")" = qa ] && ARGS+=(--ask-for-approval never --sandbox danger-full-access) ;;
     *) echo "지원하지 않는 CLI: $2 ($1)" >&2; return 1 ;;
   esac
   return 0

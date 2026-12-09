@@ -1,5 +1,9 @@
 # 팀 구성 변경 기록
 
+## 2026-12-09 codex QA 는 승인 없이 실행
+- 이유 (사용자 결정): codex 기본 승인 정책이 명령마다 승인을 물어 `cycle.sh` 의 QA 가 `blocked` 로 멈췄다(Tastile iOS 검증 중 `sh front/scripts/test.sh`). iOS 빌드는 DerivedData·시뮬레이터 등 저장소 밖에 쓰므로 sandbox 제한도 둘 수 없다.
+- 변경: `_herdr.sh` `launch_args` 에서 역할 정의가 qa 인 codex 행(qa, qa-b)에 `--ask-for-approval never --sandbox danger-full-access` 를 붙인다. dev 의 codex 행은 그대로(승인 정책 기본값). 코드 수정 금지는 qa 역할 규칙으로 지킨다.
+
 ## 2026-12-09 명령 하나로 설치·업데이트 (setup.sh / setup.ps1)
 - 이유 (사용자 결정, 스펙 `.team/specs/setup.md` 결정 1~4): PC 마다 pull → 도구 확인 → `install.sh` → 로그인 확인을 손으로 하다 보니 빠뜨리거나, `cycle.sh` 가 도는 중에 설치본을 덮을 위험이 있었다. 백업 폴더도 실행할 때마다 쌓였다.
 - 변경:
