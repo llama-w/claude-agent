@@ -18,7 +18,7 @@ agents/                 팀 역할 정의 → ~/.claude/agents/
   qa.md                 QA. 인수 조건으로 검증만 한다 (코드 수정 금지)
   librarian.md          사서. 볼트(메모) 전용 메인 세션. 노트 정리·연결·검색, memo.sh 요청 처리
 team/                   → ~/.claude/team/
-  members.md            역할별 CLI·모델·탭 표
+  members.md            역할별 CLI(claude/codex)·모델·effort·탭 표
   CHANGELOG.md          역할·스크립트 변경 이유
   scripts/              spawn, cycle, ask, dispatch, relayout, memo, _herdr, graph-update(코드 그래프 갱신)
 skills/team/chief/      /chief 슬래시 명령. 아무 세션이나 팀장으로 바꾼다 (herdr 없어도 됨)
@@ -47,7 +47,18 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
 1. 아무 Claude Code 세션에서 `/chief`를 치거나, `claude --agent chief`로 연다.
 2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`planner`, `dev`, `qa`)로 부른다.
 3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
-4. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
+4. `members.md` 에서 CLI 가 `codex` 인 역할(기본 `qa`)은 서브에이전트 대신 `codex exec` 로 부른다 (예시는 `chief.md`).
+5. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
+
+## 팀원 CLI·모델 바꾸기
+
+1. `team/members.md` 「## 구성」 표의 한 줄만 고친다: `| 역할 | CLI | 모델 | effort | 탭 | 비고 |`.
+   - 예: QA 를 Claude 로 되돌리기 → `| qa | claude | sonnet | | dev-team | |`. 한 번만 Claude QA 로 돌리려면 `TEST_ROLE=qa-claude cycle.sh ...`.
+   - effort 가 비면 CLI 기본값. codex 는 `-c model_reasoning_effort=`, claude 는 `--effort` 로 넘긴다.
+2. 기본값: 구현은 Claude(`dev` sonnet), 검증은 codex(`qa` `gpt-5.6-sol`/`low`).
+3. dev 가 codex 면 FAIL 2회 뒤 `dev-claude`(Claude sonnet)가 넘겨받고, 또 FAIL 이면 opus 로 올린다 (최대 수정 4회).
+4. 이미 떠 있는 패널은 바뀌지 않는다. 패널을 닫고 다시 띄운다.
+5. 검증: `bash tests/member-cli.test.sh`
 
 ## 볼트 연결 (사서)
 
@@ -62,7 +73,7 @@ install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
 2. 팀장이 기획자에게 스펙 초안을 맡긴다. `ask.sh planner <스펙> STATUS "<과제>"`
 3. 팀장과 사용자가 스펙을 고치고 승인한다 (승인 항목 번호).
 4. 팀장이 브리프를 쓰고 순환을 돌린다. `cycle.sh <스펙> <브리프> <작업폴더>`
-5. 개발자 ⇄ QA가 최대 3회 왕복한다. 같은 태스크에서 2회 실패하면 개발자를 opus로 올린다.
+5. 개발자 ⇄ QA가 최대 3회 왕복한다. 같은 태스크에서 2회 실패하면 개발자를 opus로 올린다 (dev 가 codex 면 `dev-claude` 에게 넘기고, 최대 4회).
 6. 팀장은 최종 결과만 받는다: `0 PASS` / `2 MAX_ROUNDS` / `3 SPEC_ISSUE` / `4 DEV_ESCALATION`
 7. 끝나면 팀원 대화를 비운다 (패널은 남김).
 

@@ -1,5 +1,20 @@
 # 팀 구성 변경 기록
 
+## 2026-12-09 팀원마다 CLI·모델·effort 선택, 기본 QA = codex, QA 「처음 보는 사람」 검증
+- 이유 (사용자 결정, 스펙 `.team/specs/member-cli.md` 결정 1~5):
+  - 구현(Claude)과 검증(OpenAI)을 다른 회사 모델로 나눠, 같은 모델이 같은 맹점으로 구현과 검증을 통과시키는 일을 줄인다. 기본 QA 를 codex `gpt-5.6-sol`/effort `low` 로 바꾼다.
+  - 어느 역할이든 `members.md` 한 줄로 claude ↔ codex 를 옮길 수 있게 한다 (herdr 안과 밖 모두). 전에는 codex 에 effort 를 줄 수 없었고, `/clear` 뒤 codex 가 역할을 잊었고, 개발자 승격(`/model opus`)이 codex 패널에도 갔고, herdr 밖에서 codex 팀원을 부를 길이 없었다.
+  - dev 가 codex 일 때 막히면 같은 모델을 올리는 대신 Claude 개발자에게 넘긴다 (FAIL 2회 → `dev-claude` sonnet, 또 FAIL → opus).
+  - QA 가 개발자 리포트의 설명을 따라가며 결함을 "알려진 한계"로 넘기는 일을 막는다: 코드 먼저, 엣지 케이스 점검표, 변이 확인.
+- 변경:
+  - `members.md`: `effort` 열 추가 (빈칸 = CLI 기본값). `qa`·`qa-b` = codex `gpt-5.6-sol`/`low`. 새 행 `dev-claude`, `qa-claude` (claude sonnet, 필요할 때만). 접미사 행은 같은 역할 정의를 쓴다.
+  - `scripts/_herdr.sh`: `member_field`(표 읽기, spawn·cycle 의 awk 중복을 모음), `role_prompt`, `launch_args`(codex `-m <모델> -c model_reasoning_effort=<e>`, claude `--agent <역할> --model <모델> --effort <e>`), `reset_agent` 는 codex 면 `/new` 뒤 역할 프롬프트를 다시 보낸다.
+  - `scripts/spawn.sh`: effort 전달. 인자 없이 돌리면 접미사 행(`dev-b`, `dev-claude`, `qa-claude`, `qa-b`)은 띄우지 않는다 (필요할 때 `spawn.sh <역할>` 또는 `cycle.sh` 가 띄운다).
+  - `scripts/cycle.sh`: 위 사다리. codex 패널에는 `/model` 을 보내지 않는다. dev 가 codex 면 최대 수정 횟수 기본값 4. 넘길 때 브리프·마지막 QA 보고서·커밋 범위·dev-report 경로를 담는다. 끝나면 쓴 패널 모두 비운다. `POLL`/`SETTLE` 로 대기 간격 조절.
+  - `agents/chief.md` 「herdr 없이 맡기기」: members.md 의 cli 를 보고 claude 면 서브에이전트, codex 면 `codex exec` 로 부른다.
+  - `agents/qa.md`: 절차 순서(스펙·코드 → 가설 → 리포트), 엣지 케이스 점검표, 변이 확인, 보고서 필수 「경계·예외 입력」 표.
+  - 검증: 저장소 `tests/member-cli.test.sh` (가짜 herdr).
+
 ## 2026-12-03 셸 스크립트 회귀 검사 추가 (`$변수` 뒤 한글)
 - 이유: `cycle.sh:99` 의 `$round회차` 가 두 번 재발했다 (아래 항목). 사람 눈으로는 다시 들어와도 못 잡으니 설치 전에 기계로 막는다.
 - 변경: `scripts/check-scripts.sh` 추가 (`$이름` 바로 뒤 ASCII 아닌 바이트가 붙은 줄을 `파일:줄: 내용` 으로 stderr 에 내고 exit 1, `${이름}`·`$1`·`$?`·주석 줄은 통과, 인자 없으면 자기 폴더의 `*.sh`). `install.sh` 는 2) 팀 파일 설치 전에 검사하고 실패하면 아무것도 설치하지 않고 끝낸다 (`SKIP_CHECK=1` 이면 건너뜀, `DRY_RUN=1` 에서도 검사). 저장소 `tests/check-scripts.test.sh` 로 검증.
