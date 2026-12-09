@@ -96,11 +96,13 @@ if [ "$rc" != 0 ] && [ ! -e "$TMP/hchk" ] && printf '%s' "$out" | grep -q 'broke
 
 # ---------- AC2 ----------
 K="$TMP/k2"; newkit "$K"
-for p in "/bin/bash /Users/x/.claude/team/scripts/cycle.sh spec brief dir" "bash ask.sh planner a b" "/Users/x/.claude/team/scripts/cycle.sh a"; do
+for p in "/bin/bash /Users/x/.claude/team/scripts/cycle.sh spec brief dir" "bash ask.sh planner a b" "/Users/x/.claude/team/scripts/cycle.sh a" \
+         "/bin/bash /tmp/한글 🚀 home/cycle.sh x" "/bin/bash -e /tmp/cycle.sh x" "/bin/bash -x -o pipefail /a b/ask.sh qa q" \
+         "\"C:\\Program Files\\Git\\bin\\bash.exe\" /c/Users/x/.claude/team/scripts/cycle.sh a"; do
   PROCS="$(printf '%s\n%s' "/usr/bin/login -pf x" "$p")"; run_setup "$K" "$TMP/bin-py" "$TMP/h2"
   if [ "$rc" != 0 ] && [ ! -e "$TMP/h2" ]; then pass "ac2_running_stops [$p]"; else bad "ac2_running_stops [$p]: rc=$rc $out"; fi
 done
-for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak"; do
+for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak" "/bin/bash -e /tmp/recycle.sh x" "less /a b/cycle.sh"; do
   PROCS="$p"; run_setup "$K" "$TMP/bin-py" "$TMP/h2n"
   if [ "$rc" = 0 ] && [ -d "$TMP/h2n" ]; then pass "ac2_not_running [$p]"; else bad "ac2_not_running [$p]: rc=$rc $out"; fi
   rm -rf "$TMP/h2n"
@@ -111,7 +113,9 @@ PROCS=""
 K="$TMP/k3"; newkit "$K"; rm -f "$TMP/calls.log"
 mkbin "$TMP/bin3" $BASE_TOOLS git; ln -sf "$TMP/brew-ok/brew" "$TMP/bin3/brew"
 run_setup "$K" "$TMP/bin3" "$TMP/h3" --dry-run
-miss=""; for t in python claude herdr codex; do printf '%s' "$out" | grep -qi "$t" || miss="$miss $t"; done
+# setup.sh 5) 절에 도구마다 안내 한 줄 (install.sh 의 1) 안내와 섞이지 않게 5) 절만 본다)
+tools_sect() { printf '%s\n' "$out" | sed -n '/^5) 도구 확인/,/^6) /p'; }
+miss=""; for t in python claude herdr codex; do tools_sect | grep -qE "^  (\[dry\] |! )$t 없음 → " || miss="$miss $t"; done
 if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ ! -e "$TMP/h3" ] && [ -z "$miss" ] && printf '%s' "$out" | grep -q 'brew install'; then
   pass "ac3_dry_run_guidance_only"; else bad "ac3_dry_run_guidance_only: rc=$rc miss=[$miss] calls=[$(calls)] $out"; fi
 
@@ -135,6 +139,26 @@ rm -f "$TMP/calls.log"
 run_setup "$K" "$TMP/bin-py" "$TMP/h3e" --no-pull --yes
 if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ -f "$TMP/h3e/agents/chief.md" ] && printf '%s' "$out" | grep -q 'codex'; then
   pass "no_manager_guidance"; else bad "no_manager_guidance: rc=$rc $out"; fi
+
+# git 없음: 저장소 확인 전에 도구 확인으로 간다 (dry-run 안내, --yes 설치 시도, 수단 없으면 안내 후 멈춤)
+mkbin "$TMP/bin-nogit" $BASE_TOOLS python3; ln -sf "$TMP/brew-ok/brew" "$TMP/bin-nogit/brew"; rm -f "$TMP/calls.log"
+run_setup "$K" "$TMP/bin-nogit" "$TMP/hg1" --dry-run
+miss=""; for t in git claude herdr codex; do tools_sect | grep -qE "^  (\[dry\] |! )$t 없음 → " || miss="$miss $t"; done
+if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ ! -e "$TMP/hg1" ] && [ -z "$miss" ] && tools_sect | grep -q 'brew install git'; then
+  pass "no_git_dry_run_guidance"; else bad "no_git_dry_run_guidance: rc=$rc miss=[$miss] calls=[$(calls)] $out"; fi
+rm -f "$TMP/calls.log"
+run_setup "$K" "$TMP/bin-nogit" "$TMP/hg2" --no-pull --yes
+if [ "$rc" != 0 ] && calls | grep -q '^brew install git' && [ ! -e "$TMP/hg2" ] && printf '%s' "$out" | grep -q 'git 없음'; then
+  pass "no_git_yes_tries_install_then_stops"; else bad "no_git_yes_tries_install_then_stops: rc=$rc calls=[$(calls)] $out"; fi
+mkbin "$TMP/bin-nogit2" $BASE_TOOLS python3
+run_setup "$K" "$TMP/bin-nogit2" "$TMP/hg3" --no-pull
+if [ "$rc" != 0 ] && [ ! -e "$TMP/hg3" ] && printf '%s' "$out" | grep -q 'git-scm.com'; then
+  pass "no_git_no_manager_guidance_stops"; else bad "no_git_no_manager_guidance_stops: rc=$rc $out"; fi
+
+# python 없음: 파일을 하나도 바꾸지 않고 실패 (반쯤 설치된 상태를 남기지 않음)
+run_setup "$K" "$TMP/bin-nopy" "$TMP/hp1" --no-pull
+if [ "$rc" != 0 ] && [ ! -e "$TMP/hp1/agents" ] && [ ! -e "$TMP/hp1/CLAUDE.md" ] && printf '%s' "$out" | grep -q 'python 없음'; then
+  pass "no_python_no_partial_install"; else bad "no_python_no_partial_install: rc=$rc $(ls -R "$TMP/hp1" 2>/dev/null | head -5) $out"; fi
 
 # 로그인 상태: claude 미로그인, codex 로그인
 mkbin "$TMP/bin3f" $BASE_TOOLS git python3
@@ -174,20 +198,40 @@ if printf '%s' "$out" | sed -n '/^1)/,/^2)/p' | grep -q 'codex 없음'; then
   pass "install_checks_codex"; else bad "install_checks_codex"; fi
 
 # ---------- AC5 (setup.ps1 정적 확인) ----------
+# check_ps1 <파일> : 찾는 순서 git 설치 경로 bin\bash.exe → PATH bash(WSL 제외) → 그 밖의 후보, 마지막은 setup.sh 실행 + exit $LASTEXITCODE
+check_ps1() {
+  local f="$1" gi pi oi last prev
+  [ -f "$f" ] && grep -qi 'System32' "$f" && grep -q 'Git.Git' "$f" && grep -q 'setup.sh' "$f" || return 1
+  gi="$(grep -n "Join-Path \$gitRoot 'bin.bash.exe'" "$f" | head -1 | cut -d: -f1)"
+  pi="$(grep -n 'Get-Command bash' "$f" | head -1 | cut -d: -f1)"
+  oi="$(grep -nE 'usr.bin.bash|ProgramFiles|LOCALAPPDATA' "$f" | grep -v '^[0-9]*:#' | head -1 | cut -d: -f1)"
+  [ -n "$gi" ] && [ -n "$pi" ] && [ "$gi" -lt "$pi" ] || return 1
+  [ -z "$oi" ] || [ "$oi" -gt "$pi" ] || return 1
+  last="$(grep -v '^[[:space:]]*$' "$f" | tail -1 | tr -d '\r')"; prev="$(grep -v '^[[:space:]]*$' "$f" | tail -2 | head -1 | tr -d '\r')"
+  [ "$last" = 'exit $LASTEXITCODE' ] && printf '%s' "$prev" | grep -qE '^& \$bash .*@args$'
+}
 PS="$ROOT/setup.ps1"
-if [ -f "$PS" ] && grep -q 'bin\\bash.exe' "$PS" && grep -qi 'System32' "$PS" && grep -q 'LASTEXITCODE' "$PS" \
-   && grep -q 'Git.Git' "$PS" && grep -q 'setup.sh' "$PS"; then
-  gi="$(grep -n 'bin\\bash.exe' "$PS" | head -1 | cut -d: -f1)"; pi="$(grep -n 'Get-Command bash' "$PS" | head -1 | cut -d: -f1)"
-  if [ -n "$gi" ] && [ -n "$pi" ] && [ "$gi" -lt "$pi" ]; then pass "ac5_ps1_static"; else bad "ac5_ps1_static: 순서 git($gi) → PATH bash($pi)"; fi
-else bad "ac5_ps1_static: 필수 요소 없음"; fi
+if check_ps1 "$PS"; then pass "ac5_ps1_static"; else bad "ac5_ps1_static: 순서(git bin\\bash.exe → PATH bash → 기타) 또는 종료 코드 전달"; fi
+sed 's/^exit \$LASTEXITCODE/exit 0/' "$PS" > "$TMP/m1.ps1"
+if ! check_ps1 "$TMP/m1.ps1"; then pass "ac5_detects_exit0"; else bad "ac5_detects_exit0"; fi
 if command -v pwsh >/dev/null; then echo "  (pwsh 있음: 수동 실행 확인 필요)"; else echo "  (pwsh 없음: AC5 는 정적 확인만)"; fi
 
 # ---------- AC6 (README 설치 절) ----------
-sect="$(awk '/^## 설치/{f=1;next} f&&/^## /{exit} f' "$ROOT/README.md")"
-first="$(printf '%s\n' "$sect" | grep -E 'setup\.(sh|ps1)' | head -4)"
-if printf '%s\n' "$first" | sed -n 1p | grep -q 'git clone.*setup.sh' && printf '%s\n' "$first" | sed -n 2p | grep -q 'setup.sh' \
-   && printf '%s\n' "$first" | sed -n 3p | grep -q 'git clone.*setup.ps1' && printf '%s\n' "$first" | sed -n 4p | grep -q 'ExecutionPolicy Bypass -File.*setup.ps1'; then
-  pass "ac6_readme"; else bad "ac6_readme: $first"; fi
+# check_readme <파일> : 설치 절의 첫 코드 블록 두 개가 각각 정확히 두 줄 (처음 / 업데이트), mac → Windows 순
+check_readme() {
+  local sect b1 b2
+  sect="$(awk '/^## 설치/{f=1;next} f&&/^## /{exit} f' "$1")"
+  b1="$(printf '%s\n' "$sect" | awk '/^```/{n++; next} n==1')"
+  b2="$(printf '%s\n' "$sect" | awk '/^```/{n++; next} n==3')"
+  [ "$(printf '%s\n' "$b1" | wc -l | tr -d ' ')" = 2 ] && [ "$(printf '%s\n' "$b2" | wc -l | tr -d ' ')" = 2 ] || return 1
+  printf '%s\n' "$b1" | sed -n 1p | grep -qE '^git clone [^ ]+claude-agent[^ ]* [^ ]+ && bash [^ ]+/setup\.sh$' &&
+  printf '%s\n' "$b1" | sed -n 2p | grep -qE '^bash [^ ]+/setup\.sh$' &&
+  printf '%s\n' "$b2" | sed -n 1p | grep -qE '^git clone [^ ]+claude-agent[^ ]* [^ ]+; powershell -ExecutionPolicy Bypass -File [^ ]+setup\.ps1$' &&
+  printf '%s\n' "$b2" | sed -n 2p | grep -qE '^powershell -ExecutionPolicy Bypass -File [^ ]+setup\.ps1$'
+}
+if check_readme "$ROOT/README.md"; then pass "ac6_readme"; else bad "ac6_readme"; fi
+awk '{print} /^bash ~\/claude-agent\/setup.sh$/ && !d {d=1}' "$ROOT/README.md" | awk 'NR>1 && prev ~ /^git clone .*setup.sh$/ && !d {print "echo hi"; d=1} {print; prev=$0}' > "$TMP/m1.md"
+if ! check_readme "$TMP/m1.md"; then pass "ac6_detects_extra_cmd"; else bad "ac6_detects_extra_cmd"; fi
 
 # ---------- 새 스크립트 검사 ----------
 if bash "$ROOT/team/scripts/check-scripts.sh" "$ROOT/setup.sh" "$ROOT/install.sh"; then pass "check_scripts_new"; else bad "check_scripts_new"; fi
