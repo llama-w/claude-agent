@@ -128,11 +128,12 @@ proc_list() {
   esac
 }
 # 실행 중인 cycle.sh/ask.sh 줄만 고른다 (stdin: 프로세스 명령줄).
-#  - bash/sh 로 실행 중: 인터프리터 옵션(-e, -o pipefail 등)을 건너뛴 뒤 「실행 대상 스크립트」가 cycle.sh/ask.sh 인 줄.
-#    실행 대상은 첫 「.sh」까지로 본다 (ps 는 공백 경로를 따옴표 없이 보여 준다). 뒤따르는 인수의 cycle.sh 는 보지 않는다.
-#    -c 로 명령 문자열을 실행하는 줄은 제외. Windows 명령줄의 "C:\...\bash.exe" 도 본다.
-#  - 스크립트를 직접 실행 중: 첫 토큰이 cycle.sh/ask.sh 인 줄.
-# less cycle.sh, recycle.sh, ask.sh.bak, bash backup.sh /x/cycle.sh 는 제외.
+#  - bash/sh 로 실행 중: 인터프리터 옵션을 건너뛴다 (-e, -o/-O/+o 값, --rcfile/--init-file 값, --). -c 는 명령 문자열이라 제외.
+#    ps 는 공백 경로를 따옴표 없이 보여 주므로 실행 대상의 끝을 확정할 수 없다. 그래서 「.sh 로 끝나는 후보」를 앞에서부터 늘려 가며 본다:
+#    다음 글자가 새 인수처럼 보이면(/ ~ - " C:\ 로 시작하거나 끝) 거기서 멈추고, 아니면(상대 경로·일반 단어) 공백이 든 경로일 수 있어 다음 .sh 까지 늘린다.
+#    지나온 후보 중 하나라도 cycle.sh/ask.sh 면 실행 중으로 본다 (놓치는 것보다 멈추는 쪽이 안전).
+#  - 스크립트를 직접 실행 중: 첫 토큰이 cycle.sh/ask.sh 인 줄. Windows 명령줄의 "C:\...\bash.exe" 도 본다.
+# less cycle.sh, recycle.sh, ask.sh.bak, bash backup.sh /x/cycle.sh, bash --rcfile cycle.sh x.sh 는 제외.
 running_team_scripts() {
   awk '
     function is_team(s) { return s ~ /(^|[\/\\"])(cycle|ask)\.sh"?$/ }
@@ -142,12 +143,19 @@ running_team_scripts() {
       if (!match(line, /(^|[ \t\/\\"])(ba)?sh(\.exe)?"?[ \t]+/)) next
       rest = substr(line, RSTART + RLENGTH)
       while (rest ~ /^[-+]/) {
+        if (rest ~ /^--([ \t]|$)/) { sub(/^--[ \t]*/, "", rest); break }
         if (rest ~ /^-[A-Za-z]*c([ \t]|$)/) next
-        if (rest ~ /^[-+][A-Za-z]*[oO][ \t]+[^ \t]+/) sub(/^[-+][A-Za-z]*[oO][ \t]+[^ \t]+[ \t]*/, "", rest)
+        if (rest ~ /^--(rcfile|init-file)[ \t]+[^ \t]+/) sub(/^--[a-z-]+[ \t]+[^ \t]+[ \t]*/, "", rest)
+        else if (rest ~ /^[-+][A-Za-z]*[oO][ \t]+[^ \t]+/) sub(/^[-+][A-Za-z]*[oO][ \t]+[^ \t]+[ \t]*/, "", rest)
         else sub(/^[^ \t]+[ \t]*/, "", rest)
       }
-      if (!match(rest, /\.sh("|[ \t]|$)/)) next
-      if (is_team(substr(rest, 1, RSTART + 2))) print
+      end = 0
+      while (match(substr(rest, end + 1), /\.sh("|[ \t]|$)/)) {
+        end = end + RSTART + 2
+        if (is_team(substr(rest, 1, end))) { print; next }
+        tail = substr(rest, end + 1); sub(/^"?[ \t]*/, "", tail)
+        if (tail == "" || tail ~ /^([\/~"-]|[A-Za-z]:[\\\/])/) next
+      }
     }'
 }
 running="$(proc_list | running_team_scripts || true)"

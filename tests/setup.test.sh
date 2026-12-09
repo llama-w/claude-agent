@@ -98,12 +98,15 @@ if [ "$rc" != 0 ] && [ ! -e "$TMP/hchk" ] && printf '%s' "$out" | grep -q 'broke
 K="$TMP/k2"; newkit "$K"
 for p in "/bin/bash /Users/x/.claude/team/scripts/cycle.sh spec brief dir" "bash ask.sh planner a b" "/Users/x/.claude/team/scripts/cycle.sh a" \
          "/bin/bash /tmp/한글 🚀 home/cycle.sh x" "/bin/bash -e /tmp/cycle.sh x" "/bin/bash -x -o pipefail /a b/ask.sh qa q" \
-         "\"C:\\Program Files\\Git\\bin\\bash.exe\" /c/Users/x/.claude/team/scripts/cycle.sh a"; do
+         "\"C:\\Program Files\\Git\\bin\\bash.exe\" /c/Users/x/.claude/team/scripts/cycle.sh a" \
+         "/bin/bash /tmp/config.sh direct/cycle.sh" "/bin/bash --rcfile /tmp/env.sh /tmp/cycle.sh" "/bin/bash --init-file /e.sh -- /x/ask.sh q" \
+         "/bin/bash /x/cycle.sh dev run/x.sh"; do
   PROCS="$(printf '%s\n%s' "/usr/bin/login -pf x" "$p")"; run_setup "$K" "$TMP/bin-py" "$TMP/h2"
   if [ "$rc" != 0 ] && [ ! -e "$TMP/h2" ]; then pass "ac2_running_stops [$p]"; else bad "ac2_running_stops [$p]: rc=$rc $out"; fi
 done
 for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak" "/bin/bash -e /tmp/recycle.sh x" "less /a b/cycle.sh" \
-         "/bin/bash /tmp/backup.sh /tmp/cycle.sh" "bash -e /a b/x.sh ask.sh" "/bin/sh -c echo cycle.sh"; do
+         "/bin/bash /tmp/backup.sh /tmp/cycle.sh" "bash -e /a b/x.sh ask.sh" "/bin/sh -c echo cycle.sh" \
+         "/bin/bash --rcfile /tmp/cycle.sh /tmp/x.sh" "/bin/bash -O extglob /x/cycle.sh.d/run.sh"; do
   PROCS="$p"; run_setup "$K" "$TMP/bin-py" "$TMP/h2n"
   if [ "$rc" = 0 ] && [ -d "$TMP/h2n" ]; then pass "ac2_not_running [$p]"; else bad "ac2_not_running [$p]: rc=$rc $out"; fi
   rm -rf "$TMP/h2n"
