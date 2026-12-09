@@ -1,7 +1,7 @@
 ﻿# 명령 하나로 설치·업데이트 (Windows PowerShell 진입점). Git Bash 로 setup.sh 를 같은 옵션으로 실행한다.
 # 사용: powershell -ExecutionPolicy Bypass -File setup.ps1 [--no-pull] [--yes] [--dry-run]
 # Git Bash 찾는 순서: 1) git 설치 경로의 bin\bash.exe  2) PATH 의 bash (WSL 의 System32\bash.exe, WindowsApps 제외)
-#                    3) 없으면 winget install Git.Git 을 묻는다 (--yes 면 묻지 않음)
+#                    3) 기본 설치 폴더(winget 직후 PATH 미반영 대비)  4) 없으면 winget install Git.Git 을 묻는다 (--yes 면 묻지 않음)
 # 종료 코드: setup.sh 의 종료 코드를 그대로 돌려준다.
 $ErrorActionPreference = 'Stop'
 $Setup = Join-Path $PSScriptRoot 'setup.sh'
@@ -11,16 +11,16 @@ function Find-GitBash {
     $git = Get-Command git -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($git) {
         $gitRoot = Split-Path (Split-Path $git.Source -Parent) -Parent
-        foreach ($c in @((Join-Path $gitRoot 'bin\bash.exe'), (Join-Path $gitRoot 'usr\bin\bash.exe'))) {
-            if (Test-Path $c) { return $c }
-        }
-    }
-    foreach ($c in @("$env:ProgramFiles\Git\bin\bash.exe", "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")) {
-        if ($c -and (Test-Path $c)) { return $c }
+        $c = Join-Path $gitRoot 'bin\bash.exe'
+        if (Test-Path $c) { return $c }
     }
     # 2) PATH 의 bash. WSL 의 bash.exe(System32, WindowsApps)는 Windows 경로를 못 읽으니 뺀다.
     foreach ($b in @(Get-Command bash -All -ErrorAction SilentlyContinue)) {
         if ($b.Source -notmatch '\\System32\\|\\WindowsApps\\') { return $b.Source }
+    }
+    # 3) 위 둘이 다 없을 때만: 기본 설치 폴더 (winget 으로 막 설치해 이 창의 PATH 에 아직 git 이 없을 때)
+    foreach ($c in @("$env:ProgramFiles\Git\bin\bash.exe", "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")) {
+        if ($c -and (Test-Path $c)) { return $c }
     }
     return $null
 }
