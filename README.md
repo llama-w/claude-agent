@@ -2,7 +2,7 @@
 
 Claude Code 에이전트 팀(팀장·기획자·개발자·QA), 볼트 사서와 코드 규약 스킬을 담은 저장소다. herdr 패널 위에서 돈다.
 
-**이 저장소가 팀 설정의 유일한 원본이다.** 고칠 때는 여기서 고치고 `install.sh`로 반영한다 (아래 「설정을 고칠 때」).
+**이 저장소가 팀 설정의 유일한 원본이다.** 고칠 때는 여기서 고치고 `setup.sh`(또는 `install.sh`)로 반영한다 (아래 「설정을 고칠 때」).
 
 - v1(태그 `v1`): llama-ja/py 에이전트 8개 + 스킬 11개. 단독 호출형.
 - v2: 팀 4역할 + 순환 스크립트 + 언어 무관 규약 1장과 스택별 대응표. (브랜치 `v2` = v2.4 마지막)
@@ -28,25 +28,43 @@ skills/conventions/     → ~/.claude/skills/<이름>/ (분류 폴더는 펼쳐�
   conventions-fastapi/  FastAPI 대응표 + references/(router, schema, sqlalchemy, exception: v1 스킬)
   conventions-nestjs/   NestJS 대응표 (DIDIM 기존 코드 기준)
 claude-md-team-block.md ~/.claude/CLAUDE.md 에 넣는 팀 운영 규칙
-install.sh / export.sh  설치 / 이 PC 설정을 저장소로 되담기
+setup.sh / setup.ps1    설치·업데이트 한 번에 (macOS·Linux·Git Bash / Windows)
+install.sh / export.sh  파일 설치 / 이 PC 설정을 저장소로 되담기
 ```
 
 ## 설치
 
-1. herdr와 Claude Code를 설치하고 로그인한다.
-2. 미리보기를 실행한다: `DRY_RUN=1 bash install.sh`
-3. 설치한다: `bash install.sh`
-   - 기존 파일은 `~/.claude/backup-team-<시각>/`에 백업된다.
-   - `~/.claude/CLAUDE.md`의 `<!-- agent-team:start/end -->` 사이만 바뀐다.
-   - v1 에이전트(llama-*)와 v1 스킬 11개가 남아 있으면 백업 폴더로 옮긴다.
-4. 저장소 폴더에서 `herdr`를 띄우고 첫 패널에서 `claude --agent chief`를 실행한다.
-5. 팀원은 미리 띄우지 않는다. 스크립트가 필요할 때 띄운다.
+macOS (터미널) — 처음 / 업데이트:
+```bash
+git clone https://github.com/llama-w/claude-agent.git ~/claude-agent && bash ~/claude-agent/setup.sh
+bash ~/claude-agent/setup.sh
+```
+
+Windows (PowerShell) — 처음 / 업데이트:
+```powershell
+git clone https://github.com/llama-w/claude-agent.git $HOME\claude-agent; powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
+powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
+```
+
+- `setup.sh` 가 하는 일: `git pull --ff-only` → 스크립트 검사 → 실행 중인 `cycle.sh`/`ask.sh` 확인 → 도구 확인(git, python, claude, herdr, codex) → `install.sh` → 로그인 상태 → 요약 표.
+- 커밋 안 된 변경이 있으면 pull 하지 않고 멈춘다. 그대로 설치하려면 `--no-pull`.
+- `cycle.sh`·`ask.sh` 가 돌고 있으면 설치본을 덮지 않도록 멈춘다. 끝난 뒤 다시 실행한다.
+- 없는 도구는 설치 명령(macOS `brew`, Windows `winget`)을 보여 주고 `[y/N]` 로 묻는다 (기본 N, `--yes` 면 묻지 않고 설치). 설치 수단이 없거나 실패하면(회사 PC 정책 등) 안내만 하고 계속한다.
+- 로그인은 대신하지 않는다. 안 돼 있으면 할 명령(`claude auth login`, `codex login`)만 알려 준다.
+- 미리보기: `bash setup.sh --dry-run` (pull·설치 없이 할 일만 출력).
+- Windows 에서 git 이 없으면 먼저 `winget install --id Git.Git -e`. `setup.ps1` 은 Git Bash(`git` 설치 경로의 `bin\bash.exe` → PATH 의 bash, WSL bash 제외)로 `setup.sh` 를 같은 옵션으로 돌린다. 실행 정책 때문에 막히면 위처럼 `powershell -ExecutionPolicy Bypass -File setup.ps1` 로 실행한다.
+- `install.sh` 만 따로: `DRY_RUN=1 bash install.sh` (미리보기), `bash install.sh`.
+  - 바뀌는 기존 파일만 `~/.claude/backup-team-<시각>/`에 백업한다. 바뀐 파일이 없으면 백업 폴더를 만들지 않고, 백업은 최근 5개만 남긴다 (`KEEP_BACKUPS=10` 처럼 바꿈).
+  - `~/.claude/CLAUDE.md`의 `<!-- agent-team:start/end -->` 사이만 바뀐다.
+  - v1 에이전트(llama-*)와 v1 스킬 11개가 남아 있으면 백업 폴더로 옮긴다.
+- 설치 뒤: 저장소 폴더에서 `herdr`를 띄우고 첫 패널에서 `claude --agent chief`를 실행한다. 팀원은 미리 띄우지 않는다. 스크립트가 필요할 때 띄운다.
+- 검증: `bash tests/setup.test.sh`
 
 ## herdr 없이 쓰기
 
 1. 아무 Claude Code 세션에서 `/chief`를 치거나, `claude --agent chief`로 연다.
 2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`planner`, `dev`, `qa`)로 부른다.
-3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
+3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus. dev 가 codex 면 FAIL 2회 → `dev-claude`, 1회 더 → opus, 최대 4회)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
 4. `members.md` 에서 CLI 가 `codex` 인 역할(기본 `qa`)은 서브에이전트 대신 `codex exec` 로 부른다 (예시는 `chief.md`).
 5. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
 

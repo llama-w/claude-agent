@@ -1,5 +1,14 @@
 # 팀 구성 변경 기록
 
+## 2026-12-09 명령 하나로 설치·업데이트 (setup.sh / setup.ps1)
+- 이유 (사용자 결정, 스펙 `.team/specs/setup.md` 결정 1~4): PC 마다 pull → 도구 확인 → `install.sh` → 로그인 확인을 손으로 하다 보니 빠뜨리거나, `cycle.sh` 가 도는 중에 설치본을 덮을 위험이 있었다. 백업 폴더도 실행할 때마다 쌓였다.
+- 변경:
+  - 저장소 `setup.sh` 추가: 커밋 안 된 변경이 있으면 pull 하지 않고 멈춤(`--no-pull`), `git pull --ff-only`(새 커밋이면 새 setup.sh 로 다시 실행), 스크립트 검사, `cycle.sh`/`ask.sh` 실행 중이면 멈춤, 도구(git, python, claude, herdr, codex) 확인 후 `brew`/`winget` 설치를 `[y/N]` 로 물음(기본 N, `--yes`, 수단 없거나 실패하면 안내만), `install.sh`, 로그인 상태(`claude auth status`, `codex login status`), 요약 표. `--dry-run` 은 pull·설치 없이 할 일만.
+  - 저장소 `setup.ps1` 추가: Git Bash 를 git 설치 경로 `bin\bash.exe` → PATH bash(WSL 제외) 순서로 찾고, 없으면 `winget install Git.Git` 을 물음. setup.sh 종료 코드를 그대로 돌려줌.
+  - `install.sh`: 도구 목록에 codex. `~/.claude/CLAUDE.md` 는 내용이 바뀔 때만 백업·교체 (바뀐 파일이 없으면 백업 폴더를 만들지 않음). `backup-team-*` 는 최근 `KEEP_BACKUPS`(기본 5)개만 남김.
+  - 심볼릭 링크 설치는 쓰지 않는다 (복사 + setup 한 번 실행).
+  - 검증: 저장소 `tests/setup.test.sh` (임시 origin/clone, 가짜 brew·claude·codex, `SETUP_PROC_LIST` 로 프로세스 목록 주입).
+
 ## 2026-12-09 팀원마다 CLI·모델·effort 선택, 기본 QA = codex, QA 「처음 보는 사람」 검증
 - 이유 (사용자 결정, 스펙 `.team/specs/member-cli.md` 결정 1~5):
   - 구현(Claude)과 검증(OpenAI)을 다른 회사 모델로 나눠, 같은 모델이 같은 맹점으로 구현과 검증을 통과시키는 일을 줄인다. 기본 QA 를 codex `gpt-5.6-sol`/effort `low` 로 바꾼다.

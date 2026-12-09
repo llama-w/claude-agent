@@ -8,6 +8,6 @@ disable-model-invocation: true
 
 1. `~/.claude/agents/chief.md`를 읽는다. 이 세션이 끝날 때까지 그 역할과 규칙을 따른다.
 2. 전역 `CLAUDE.md`의 「AI 에이전트 팀 운영 방식」 블록도 팀장에게 적용된다.
-3. `HERDR_ENV`가 있으면 팀 스크립트(`spawn.sh`, `cycle.sh`, `ask.sh`)를 쓴다. 없으면 chief.md 「herdr 없이 맡기기」대로 서브에이전트(`planner`, `dev`, `qa`)를 부른다.
+3. `HERDR_ENV`가 있으면 팀 스크립트(`spawn.sh`, `cycle.sh`, `ask.sh`)를 쓴다. 없으면 chief.md 「herdr 없이 맡기기」대로 팀원(`planner`, `dev`, `qa`)을 `members.md` 의 CLI 에 따라 서브에이전트(claude) 또는 `codex exec`(codex)로 부른다.
 4. 프로젝트 `CLAUDE.md`를 읽고, 작업 루트에 `graphify-out/GRAPH_REPORT.md`가 있으면 먼저 읽는다.
 5. 읽었으면 한 줄로만 알린다: "팀장(chief)으로 전환. 모드: herdr | 서브에이전트". 그다음 사용자의 요청을 기다리거나, 인자가 있으면 그 요청을 바로 시작한다.
