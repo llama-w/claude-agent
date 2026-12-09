@@ -56,37 +56,33 @@ guide() {  # 직접 설치 안내
   esac
 }
 TOOLS="git python claude herdr codex"
-TOOLS_DONE=""
-check_tools() {
-  echo "5) 도구 확인"; TOOLS_DONE=1
-  local t cmd ans
-  for t in $TOOLS; do
-    if has "$t"; then ok "$t"; continue; fi
-    cmd="$(install_cmd "$t")"
-    if [ -z "$cmd" ]; then warn "$t 없음 → 직접 설치: $(guide "$t")"; continue; fi
-    if [ -n "$DRY" ]; then echo "  [dry] $t 없음 → $cmd"; continue; fi
-    ans=n
-    if [ -n "$YES" ]; then ans=y
-    else
-      printf '  ? %s 없음. 설치할까요: %s [y/N] ' "$t" "$cmd"
-      read -r ans || ans=n; echo
-    fi
-    case "$ans" in
-      y|Y|yes|YES)
-        if $cmd; then has "$t" && ok "$t 설치됨" || warn "$t 설치 명령은 끝났지만 PATH 에 없다 → 새 터미널에서 다시 실행"
-        else warn "$t 설치 실패 → 직접 설치: $(guide "$t")"; fi ;;
-      *) warn "$t 설치 안 함 → 나중에: $cmd (또는 $(guide "$t"))" ;;
-    esac
-  done
+check_tool() {  # check_tool <도구> : 있으면 ✔, 없으면 설치 명령을 묻거나(--yes 면 설치) 안내
+  local t="$1" cmd ans
+  if has "$t"; then ok "$t"; return; fi
+  cmd="$(install_cmd "$t")"
+  if [ -z "$cmd" ]; then warn "$t 없음 → 직접 설치: $(guide "$t")"; return; fi
+  if [ -n "$DRY" ]; then echo "  [dry] $t 없음 → $cmd"; return; fi
+  ans=n
+  if [ -n "$YES" ]; then ans=y
+  else
+    printf '  ? %s 없음. 설치할까요: %s [y/N] ' "$t" "$cmd"
+    read -r ans || ans=n; echo
+  fi
+  case "$ans" in
+    y|Y|yes|YES)
+      if $cmd; then has "$t" && ok "$t 설치됨" || warn "$t 설치 명령은 끝났지만 PATH 에 없다 → 새 터미널에서 다시 실행"
+      else warn "$t 설치 실패 → 직접 설치: $(guide "$t")"; fi ;;
+    *) warn "$t 설치 안 함 → 나중에: $cmd (또는 $(guide "$t"))" ;;
+  esac
 }
 
-# 1) 저장소. git 이 없으면 도구 확인(설치 안내·설치)을 먼저 하고, 그래도 없으면 멈춘다 (dry-run 은 저장소 단계만 건너뜀).
+# 1) 저장소. git 이 없으면 git 만 먼저 확인(설치 안내·설치)하고, 그래도 없으면 멈춘다 (dry-run 은 저장소 단계만 건너뜀).
+#    다른 도구는 저장소 확인·사전 검사(2~4)를 통과한 뒤 5) 에서 본다.
 cd "$ROOT"
 echo "1) 저장소 $ROOT"
 NO_GIT=""
 if ! has git; then
-  warn "git 없음 → 도구 확인을 먼저 한다"
-  check_tools
+  check_tool git
   if ! has git; then
     [ -n "$DRY" ] || die "git 없음 → 설치한 뒤 새 터미널에서 다시 실행: $(guide git)"
     NO_GIT=1
@@ -131,10 +127,30 @@ proc_list() {
     *) ps -axo command 2>/dev/null || ps -ef 2>/dev/null || true ;;
   esac
 }
-# 인터프리터(bash/sh, 옵션 있어도 됨)로 실행 중이거나 스크립트를 직접 실행 중인 줄만 본다 (less cycle.sh, recycle.sh 등은 제외).
-# 스크립트 경로에 공백이 있어도 된다 (ps 는 따옴표 없이 보여 준다). Windows 명령줄의 "C:\...\bash.exe" 도 본다.
-RUN_PAT='(^|[[:space:]/\\"])(ba)?sh(\.exe)?"?[[:space:]](.*[[:space:]/\\"])?(cycle|ask)\.sh"?([[:space:]]|$)|^"?([^[:space:]"]*[/\\])?(cycle|ask)\.sh"?([[:space:]]|$)'
-running="$(proc_list | grep -E "$RUN_PAT" || true)"
+# 실행 중인 cycle.sh/ask.sh 줄만 고른다 (stdin: 프로세스 명령줄).
+#  - bash/sh 로 실행 중: 인터프리터 옵션(-e, -o pipefail 등)을 건너뛴 뒤 「실행 대상 스크립트」가 cycle.sh/ask.sh 인 줄.
+#    실행 대상은 첫 「.sh」까지로 본다 (ps 는 공백 경로를 따옴표 없이 보여 준다). 뒤따르는 인수의 cycle.sh 는 보지 않는다.
+#    -c 로 명령 문자열을 실행하는 줄은 제외. Windows 명령줄의 "C:\...\bash.exe" 도 본다.
+#  - 스크립트를 직접 실행 중: 첫 토큰이 cycle.sh/ask.sh 인 줄.
+# less cycle.sh, recycle.sh, ask.sh.bak, bash backup.sh /x/cycle.sh 는 제외.
+running_team_scripts() {
+  awk '
+    function is_team(s) { return s ~ /(^|[\/\\"])(cycle|ask)\.sh"?$/ }
+    {
+      line = $0
+      if (match(line, /^"?([^ \t"]*[\/\\])?(cycle|ask)\.sh"?([ \t]|$)/)) { print; next }
+      if (!match(line, /(^|[ \t\/\\"])(ba)?sh(\.exe)?"?[ \t]+/)) next
+      rest = substr(line, RSTART + RLENGTH)
+      while (rest ~ /^[-+]/) {
+        if (rest ~ /^-[A-Za-z]*c([ \t]|$)/) next
+        if (rest ~ /^[-+][A-Za-z]*[oO][ \t]+[^ \t]+/) sub(/^[-+][A-Za-z]*[oO][ \t]+[^ \t]+[ \t]*/, "", rest)
+        else sub(/^[^ \t]+[ \t]*/, "", rest)
+      }
+      if (!match(rest, /\.sh("|[ \t]|$)/)) next
+      if (is_team(substr(rest, 1, RSTART + 2))) print
+    }'
+}
+running="$(proc_list | running_team_scripts || true)"
 if [ -n "$running" ]; then
   printf '    %s\n' "$running" >&2
   die "cycle.sh / ask.sh 가 실행 중이라 설치하지 않았다 (설치본을 덮어쓰지 않기 위해). 끝난 뒤 다시 실행한다."
@@ -142,7 +158,8 @@ fi
 ok "없음"
 
 # 5) 도구
-[ -n "$TOOLS_DONE" ] || check_tools
+echo "5) 도구 확인"
+for t in $TOOLS; do check_tool "$t"; done
 
 # 6) install.sh
 echo "6) 팀 파일 설치 (install.sh)"

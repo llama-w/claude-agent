@@ -102,7 +102,8 @@ for p in "/bin/bash /Users/x/.claude/team/scripts/cycle.sh spec brief dir" "bash
   PROCS="$(printf '%s\n%s' "/usr/bin/login -pf x" "$p")"; run_setup "$K" "$TMP/bin-py" "$TMP/h2"
   if [ "$rc" != 0 ] && [ ! -e "$TMP/h2" ]; then pass "ac2_running_stops [$p]"; else bad "ac2_running_stops [$p]: rc=$rc $out"; fi
 done
-for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak" "/bin/bash -e /tmp/recycle.sh x" "less /a b/cycle.sh"; do
+for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak" "/bin/bash -e /tmp/recycle.sh x" "less /a b/cycle.sh" \
+         "/bin/bash /tmp/backup.sh /tmp/cycle.sh" "bash -e /a b/x.sh ask.sh" "/bin/sh -c echo cycle.sh"; do
   PROCS="$p"; run_setup "$K" "$TMP/bin-py" "$TMP/h2n"
   if [ "$rc" = 0 ] && [ -d "$TMP/h2n" ]; then pass "ac2_not_running [$p]"; else bad "ac2_not_running [$p]: rc=$rc $out"; fi
   rm -rf "$TMP/h2n"
@@ -148,7 +149,7 @@ if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ ! -e "$TMP/hg1" ] && [ -z "$miss" ] &
   pass "no_git_dry_run_guidance"; else bad "no_git_dry_run_guidance: rc=$rc miss=[$miss] calls=[$(calls)] $out"; fi
 rm -f "$TMP/calls.log"
 run_setup "$K" "$TMP/bin-nogit" "$TMP/hg2" --no-pull --yes
-if [ "$rc" != 0 ] && calls | grep -q '^brew install git' && [ ! -e "$TMP/hg2" ] && printf '%s' "$out" | grep -q 'git 없음'; then
+if [ "$rc" != 0 ] && calls | grep -q '^brew install git' && ! calls | grep -qv '^brew install git' && [ ! -e "$TMP/hg2" ] && printf '%s' "$out" | grep -q 'git 없음'; then
   pass "no_git_yes_tries_install_then_stops"; else bad "no_git_yes_tries_install_then_stops: rc=$rc calls=[$(calls)] $out"; fi
 mkbin "$TMP/bin-nogit2" $BASE_TOOLS python3
 run_setup "$K" "$TMP/bin-nogit2" "$TMP/hg3" --no-pull
@@ -200,13 +201,20 @@ if printf '%s' "$out" | sed -n '/^1)/,/^2)/p' | grep -q 'codex 없음'; then
 # ---------- AC5 (setup.ps1 정적 확인) ----------
 # check_ps1 <파일> : 찾는 순서 git 설치 경로 bin\bash.exe → PATH bash(WSL 제외) → 그 밖의 후보, 마지막은 setup.sh 실행 + exit $LASTEXITCODE
 check_ps1() {
-  local f="$1" gi pi oi last prev
+  local f="$1" gi pi oi wi ai last prev
   [ -f "$f" ] && grep -qi 'System32' "$f" && grep -q 'Git.Git' "$f" && grep -q 'setup.sh' "$f" || return 1
   gi="$(grep -n "Join-Path \$gitRoot 'bin.bash.exe'" "$f" | head -1 | cut -d: -f1)"
   pi="$(grep -n 'Get-Command bash' "$f" | head -1 | cut -d: -f1)"
   oi="$(grep -nE 'usr.bin.bash|ProgramFiles|LOCALAPPDATA' "$f" | grep -v '^[0-9]*:#' | head -1 | cut -d: -f1)"
   [ -n "$gi" ] && [ -n "$pi" ] && [ "$gi" -lt "$pi" ] || return 1
   [ -z "$oi" ] || [ "$oi" -gt "$pi" ] || return 1
+  # 기본 설치 폴더 등 스펙 밖 후보는 winget 설치 직후 재탐색(-AfterInstall)에서만 본다
+  if [ -n "$oi" ]; then
+    sed -n "${pi},${oi}p" "$f" | grep -q 'if (\$AfterInstall)' || return 1
+    grep -qE '^\$bash = Find-GitBash[[:space:]]*$' "$f" || return 1
+    wi="$(grep -n '& winget install' "$f" | head -1 | cut -d: -f1)"; ai="$(grep -n '= Find-GitBash -AfterInstall' "$f" | head -1 | cut -d: -f1)"
+    [ -n "$wi" ] && [ -n "$ai" ] && [ "$wi" -lt "$ai" ] || return 1
+  fi
   last="$(grep -v '^[[:space:]]*$' "$f" | tail -1 | tr -d '\r')"; prev="$(grep -v '^[[:space:]]*$' "$f" | tail -2 | head -1 | tr -d '\r')"
   [ "$last" = 'exit $LASTEXITCODE' ] && printf '%s' "$prev" | grep -qE '^& \$bash .*@args$'
 }
