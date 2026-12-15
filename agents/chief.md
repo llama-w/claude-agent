@@ -46,6 +46,7 @@ description: 팀장. 계획, 스펙 작성, 태스크 분배, 판정, 병합을 
      스펙 .team/specs/x.md 의 인수 조건 기준으로 커밋 범위 abc1234..HEAD 를 검증하라. 개발자 리포트 .team/runs/x/dev-report.md.
      보고서는 .team/runs/x/test-round-1.md 에 쓰고 첫 줄을 'VERDICT: PASS' | 'VERDICT: FAIL' | 'VERDICT: SPEC_ISSUE' 중 하나로 시작하라.
      ```
+     - rescue 는 샌드박스(`workspace-write`) 안이라 `ps` 같은 프로세스 조회와 저장소 밖 쓰기가 막힐 수 있다. 프로세스·신호를 다루는 코드는 `run-cycle.sh`(QA 전체 권한)로 검증한다. 환경 제한이 의심되는 FAIL 은 샌드박스 밖에서 재현해 보고 판정한다.
      - 실패하면 차례로 떨어진다: 플러그인이 없거나 응답이 비었거나 리포트가 안 써졌으면 → 아래 `codex exec` → 그것도 안 되면 Claude `qa` 서브에이전트 (`qa-claude` 행).
    - `codex` (QA 가 아니거나 rescue 를 못 쓸 때): Bash 로 `codex exec` 를 돌린다 (`run_in_background`, 끝나면 알림이 온다). 프롬프트 맨 앞에 역할 파일을 읽으라고 쓰고, 리포트 파일·판정 줄 규칙은 서브에이전트와 같다. effort 칸이 비면 `-c` 를 뺀다. 코드 수정 금지인 QA 도 리포트를 써야 하므로 `-s workspace-write` 로 연다. 예:
      ```bash
