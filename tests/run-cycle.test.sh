@@ -112,6 +112,8 @@ check ac1_pass_report "VERDICT: PASS" "$(head -n 1 "$WD/test-round-1.md")"
 has ac1_pass_devreport "STATUS: DONE" "$(cat "$WD/dev-report.md")"
 has ac1_pass_cyclelog "QA 1회차: PASS" "$(cat "$WD/cycle.log")"
 check ac1_calls "2" "$(ncalls)"
+hasnt polish_no_such_file "No such file" "$ERR"
+has polish_qa1_brief "$REPO/brief.md" "$(cat "$FAKE/prompt.2")"
 
 newenv "FAIL
 PASS"; run "$MC" --
@@ -122,6 +124,7 @@ has ac1_fixprompt_brief "$REPO/brief.md" "$fixprompt"
 has ac1_fixprompt_qa_report "$WD/test-round-1.md" "$fixprompt"
 has ac1_fixprompt_range_head "..HEAD" "$fixprompt"
 has ac1_fixprompt_devreport "$WD/dev-report.md" "$fixprompt"
+has polish_qa2_brief "$REPO/brief.md" "$(cat "$FAKE/prompt.4")"
 
 newenv FAIL; run "$MC" -- 1
 check ac1_max_rc 2 "$RC"; has ac1_max_last "MAX_ROUNDS $WD/test-round-2.md" "$LAST"

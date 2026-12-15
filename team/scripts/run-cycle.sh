@@ -26,7 +26,7 @@ CHILD_PID=""; SEQ=0
 
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG" >&2; }
 field() { grep -E "^$2:" "$1" 2>/dev/null | tail -1 | sed -E "s/^$2:[[:space:]]*//; s/[[:space:]].*//"; }
-sum() { cksum < "$1" 2>/dev/null || echo none; }
+sum() { if [ -f "$1" ]; then cksum < "$1"; else echo none; fi; }
 
 # --- 자식 프로세스 트리 정리 ---
 # 순서: 트리의 PID 를 먼저 모은다 → TERM → 최대 KILL_GRACE 초 대기 → 남은 PID(와 그 사이 새로 뜬 후손)에 KILL → 자식 reap.
@@ -93,6 +93,7 @@ range() { [ -n "$GIT" ] && echo "커밋 범위 $1..HEAD" || echo "개발자 리�
 COMMIT_RULE="$([ -n "$GIT" ] && echo "작은 단위로 커밋하라." || echo "git 저장소가 아니므로 커밋하지 말고, 리포트에 '수정한 파일' 목록을 남겨라.")"
 
 DEV_RULES="리포트 파일 $DEV_REPORT 에 쓰고(수정 회차는 끝에 덧붙임), 파일 마지막 줄을 'STATUS: DONE' | 'STATUS: DONE_WITH_CONCERNS' | 'STATUS: NEEDS_CONTEXT' | 'STATUS: BLOCKED' 중 하나로 끝내라. $COMMIT_RULE 응답은 한 줄 요약만."
+brief_note() { echo "이번 태스크의 브리프: $BRIEF. 브리프가 제외한 인수 조건은 결함으로 올리지 마라."; }
 test_rules() { echo "보고서는 $DIR/test-round-$1.md 에 쓰고 첫 줄을 'VERDICT: PASS' | 'VERDICT: FAIL' | 'VERDICT: SPEC_ISSUE' 중 하나로 시작하라. SPEC_ISSUE는 구현이 아니라 스펙 자체가 틀리거나 모순이라 개발자가 고칠 수 없는 경우에만 쓴다. Minor만 있으면 PASS. 응답은 한 줄 요약만."; }
 
 # 호출할 모델: 올려 둔 역할이면 그 모델, 아니면 members.md 값
@@ -171,9 +172,9 @@ round=1; FIX_BASE="$BASE"
 while :; do
   REPORT="$DIR/test-round-$round.md"
   if [ "$round" -eq 1 ]; then
-    SCOPE="$(range "$BASE") 전체를 스펙 $SPEC 의 인수 조건 기준으로 검증하라. 개발자 리포트: $DEV_REPORT."
+    SCOPE="$(range "$BASE") 전체를 스펙 $SPEC 의 인수 조건 기준으로 검증하라. $(brief_note) 개발자 리포트: $DEV_REPORT."
   else
-    SCOPE="수정 $((round - 1))회차 재검증. 이전 보고서 $DIR/test-round-$((round - 1)).md 의 결함마다 ADDRESSED/NOT ADDRESSED를 판정하고, 수정 범위($(range "$FIX_BASE"))에서 새로 생긴 결함만 추가로 본다. 스펙: $SPEC."
+    SCOPE="수정 $((round - 1))회차 재검증. 이전 보고서 $DIR/test-round-$((round - 1)).md 의 결함마다 ADDRESSED/NOT ADDRESSED를 판정하고, 수정 범위($(range "$FIX_BASE"))에서 새로 생긴 결함만 추가로 본다. 스펙: $SPEC. $(brief_note)"
   fi
   ask "$TEST_ROLE" "$REPORT" VERDICT "이전 대화 기억은 무시하고 이 요청만 수행. 브랜치를 바꾸지 마라. 코드 수정 금지. $SCOPE $(test_rules "$round")" fresh
   verdict="$(field "$REPORT" VERDICT)"
