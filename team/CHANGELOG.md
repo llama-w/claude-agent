@@ -1,5 +1,9 @@
 # 팀 구성 변경 기록
 
+## 2026-12-15 herdr 없이 도는 순환 run-cycle.sh (기본 순환으로)
+- 이유 (사용자 승인 H1, H2a, H3~H5): herdr 밖 순환은 팀장이 서브에이전트를 손으로 왕복시켜 판정·승격·인계 규칙을 매번 기억해야 했고 왕복마다 팀장 컨텍스트를 썼다. `cycle.sh` 는 herdr 패널(`agent prompt`, `/clear`, `/model`)에 묶여 있다. 팀원을 매번 새 비대화형 프로세스로 부르면 패널이 필요 없고, 팀장은 `run_in_background` 로 돌려 결과 한 줄만 받는다.
+- 변경: 새 `team/scripts/run-cycle.sh` (입력·리포트·종료 코드·사다리는 `cycle.sh` 와 같고 `/model` 대신 다음 호출의 `--model` 만 바꾼다). 팀원 호출은 claude `-p --agent --model [--effort] --permission-mode acceptEdits --allowedTools "Bash Edit Write Read Grep Glob"`(프롬프트는 stdin), codex `exec -m -c model_reasoning_effort -s <workspace-write|danger-full-access(QA)> --skip-git-repo-check -o`. `codex exec` 에는 `--ask-for-approval` 이 없고 승인 없이 돈다. 자식에게는 `HERDR_ENV` 를 넘기지 않는다. 새로 쓰인 리포트로만 판정하고(낡은 리포트 무시), `STEP_TIMEOUT`·TERM 때 자식을 끝내고 잠금 파일을 지운다. codex 를 못 쓰면 `<역할>-claude` 행으로 대체한다(없으면 DEV_ESCALATION). `member_field` 등 members.md 읽기를 새 `_members.sh` 로 옮겼다(`_herdr.sh` 가 읽는다). 테스트 `tests/run-cycle.test.sh`. `chief.md`·팀 블록·`/chief`·README 는 순환 기본을 `run-cycle.sh` 로 하고 손 왕복은 작은 일이나 지켜볼 때로 줄였다. herdr `cycle.sh`·`ask.sh`·`spawn.sh` 는 동결한다.
+
 ## 2026-12-15 팀원 직접 호출 모드와 인계 기록
 - 이유 (사용자 결정 D1~D3): 사용자는 평소 팀장과만 이야기하지만, 별도 세션에서 팀원을 직접 부르기도 한다. 역할 파일은 팀장의 브리프를 전제로 해서 직접 부르면 멈추거나 범위를 추측했고, 한 일이 팀장에게 전해지지 않았다.
 - 변경: `dev.md`·`qa.md`에 「직접 호출 모드」(범위 먼저 묻기, `.team/handoff-<날짜>-<역할>.md`). 팀 블록 「창구는 하나」를 "기본 창구는 팀장"으로. `chief.md`·`/chief`는 시작할 때 확인 안 된 인계 기록을 먼저 읽는다. 비대화형 실행에는 적용하지 않는다.

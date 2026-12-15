@@ -45,9 +45,9 @@ git clone https://github.com/llama-w/claude-agent.git $HOME\claude-agent; powers
 powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 ```
 
-- `setup.sh` 가 하는 일: `git pull --ff-only` → 스크립트 검사 → 실행 중인 `cycle.sh`/`ask.sh` 확인 → 도구 확인(git, python, claude, herdr, codex) → `install.sh` → 로그인 상태 → 요약 표.
+- `setup.sh` 가 하는 일: `git pull --ff-only` → 스크립트 검사 → 실행 중인 `run-cycle.sh`/`cycle.sh`/`ask.sh` 확인 → 도구 확인(git, python, claude, herdr, codex) → `install.sh` → 로그인 상태 → 요약 표.
 - 커밋 안 된 변경이 있으면 pull 하지 않고 멈춘다. 그대로 설치하려면 `--no-pull`.
-- `cycle.sh`·`ask.sh` 가 돌고 있으면 설치본을 덮지 않도록 멈춘다. 끝난 뒤 다시 실행한다.
+- `run-cycle.sh`·`cycle.sh`·`ask.sh` 가 돌고 있으면 설치본을 덮지 않도록 멈춘다. 끝난 뒤 다시 실행한다.
 - 없는 도구는 설치 명령(macOS `brew`, Windows `winget`)을 보여 주고 `[y/N]` 로 묻는다 (기본 N, `--yes` 면 묻지 않고 설치). 설치 수단이 없거나 실패하면(회사 PC 정책 등) 안내만 하고 계속한다.
 - 로그인은 대신하지 않는다. 안 돼 있으면 할 명령(`claude auth login`, `codex login`)만 알려 준다.
 - 미리보기: `bash setup.sh --dry-run` (pull·설치 없이 할 일만 출력).
@@ -63,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 
 1. 아무 Claude Code 세션에서 `/chief`를 치거나, `claude --agent chief`로 연다.
 2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`dev`, `qa`)로 부른다.
-3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus. dev 가 codex 면 FAIL 2회 → `dev-claude`, 1회 더 → opus, 최대 4회)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
+3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus. dev 가 codex 면 FAIL 2회 → `dev-claude`, 1회 더 → opus, 최대 4회)은 `run-cycle.sh <스펙> <브리프> <작업폴더>`가 돌린다. herdr 가 필요 없고 팀원을 매번 새 비대화형 프로세스(`claude -p` / `codex exec`)로 부른다. 팀장 세션에서는 Bash `run_in_background` 로, 터미널(맥 / Git Bash)에서는 그대로 실행한다. 종료 코드는 `cycle.sh` 와 같다 (0 PASS / 2 MAX_ROUNDS / 3 SPEC_ISSUE / 4 DEV_ESCALATION). codex 를 못 쓰면(`CODEX_DISABLE=1` 포함) `qa-claude` 행으로 대체한다. `STEP_TIMEOUT`(초)으로 단계 제한 시간을 둔다. 검증: `bash tests/run-cycle.test.sh`. 작은 일이나 지켜보고 싶을 때만 팀장이 서브에이전트로 손수 왕복한다 (`chief.md` 「herdr 없이 맡기기」).
 4. `members.md` 에서 CLI 가 `codex` 인 역할(기본 `qa`)은 codex 플러그인 서브에이전트 `codex:codex-rescue` 로 부른다. 플러그인이 없거나 실패하면 `codex exec`, 그것도 안 되면 Claude `qa` 로 부른다 (예시는 `chief.md`).
 5. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
 
@@ -89,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 1. 사용자는 팀장에게만 요청한다.
 2. 팀장이 스펙 초안을 직접 쓴다 (`.team/specs/<기능>.md`).
 3. 팀장과 사용자가 스펙을 고치고 승인한다 (승인 항목 번호).
-4. 팀장이 브리프를 쓰고 순환을 돌린다. `cycle.sh <스펙> <브리프> <작업폴더>`
+4. 팀장이 브리프를 쓰고 순환을 돌린다. `run-cycle.sh <스펙> <브리프> <작업폴더>` (herdr 패널에서 지켜보려면 `cycle.sh`, 동결)
 5. 개발자 ⇄ QA가 최대 3회 왕복한다. 같은 태스크에서 2회 실패하면 개발자를 opus로 올린다 (dev 가 codex 면 `dev-claude` 에게 넘기고, 최대 4회).
 6. 팀장은 최종 결과만 받는다: `0 PASS` / `2 MAX_ROUNDS` / `3 SPEC_ISSUE` / `4 DEV_ESCALATION`
 7. 끝나면 팀원 대화를 비운다 (패널은 남김).

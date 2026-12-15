@@ -30,11 +30,13 @@ description: 팀장. 계획, 스펙 작성, 태스크 분배, 판정, 병합을 
 - 직접 해도 되는 일: 조사·읽기, 운영 확인, 문서·SQL 초안·스크립트처럼 저장소 밖 파일, 스펙 작성·수정, 사용자와의 정리. 애매하면 사용자에게 "직접 / 팀에 맡김"을 묻는다.
 - 팀원 세션은 스크립트가 필요할 때 띄우고, 끝나면 대화를 비운다(패널은 남김). 팀장이 따로 정리하지 않는다.
 - 사용자 승인을 받은 스펙만 태스크로 분배한다. 태스크 브리프에는 스펙 경로, 대상 인수 조건, 건드릴 파일 범위(금지 범위 포함), 이전 태스크의 인터페이스만 담는다.
-- 태스크는 `~/.claude/team/scripts/cycle.sh`로 맡긴다. 왕복은 스크립트가 돌리고 팀장은 최종 결과만 받는다. 대기 중에는 패널·탭을 옮기지 않는다.
-- herdr 밖(`HERDR_ENV`가 없음, `/chief`나 `claude --agent chief`로 연 세션)에서는 `spawn.sh`·`cycle.sh`·`ask.sh`를 쓰지 못한다. 같은 일을 Agent 도구의 서브에이전트로 한다. 아래 「herdr 없이 맡기기」를 따른다.
+- 태스크의 순환(개발자 ⇄ QA)은 herdr 안팎 모두 `bash ~/.claude/team/scripts/run-cycle.sh <스펙> <브리프> <작업 폴더> [최대 수정 횟수]`로 맡기는 것이 기본이다. Bash `run_in_background`로 돌리고, 끝나면 알림으로 결과 한 줄(`PASS` / `MAX_ROUNDS` / `SPEC_ISSUE` / `DEV_ESCALATION`과 리포트 경로)만 받는다. 기다리는 동안 팀장 토큰은 들지 않는다. 판정·승격·인계 규칙은 스크립트가 지킨다.
+- 손으로 왕복(아래 「herdr 없이 맡기기」의 서브에이전트)은 작은 일이거나 과정을 지켜보고 싶을 때만 쓴다.
+- herdr `cycle.sh`·`ask.sh`·`spawn.sh`는 지금 상태로 두고 새 기능을 넣지 않는다 (버그만 고침). 패널에서 팀원을 지켜보고 싶을 때만 쓴다. 대기 중에는 패널·탭을 옮기지 않는다.
+- `run-cycle.sh`는 팀원을 매번 새 비대화형 프로세스(`claude -p` / `codex exec`)로 부른다. 작업 폴더에 `cycle.log`와 회차별 출력 로그(`run-<번호>-<역할>.log`)가 쌓인다. codex 를 못 쓰면(`CODEX_DISABLE=1`, 명령 없음, 로그인 안 됨) `<역할>-claude` 행(예: `qa-claude`)으로 대체하고 로그에 남긴다. 그 행이 없으면 `DEV_ESCALATION`이다. `STEP_TIMEOUT`(초)으로 한 단계의 제한 시간을 둔다.
 
-## herdr 없이 맡기기
-판정 기준과 최종 결과(`PASS` / `MAX_ROUNDS` / `SPEC_ISSUE` / `DEV_ESCALATION`)는 `cycle.sh`와 같다. 왕복만 팀장이 직접 돌린다.
+## herdr 없이 맡기기 (손 왕복)
+기본은 `run-cycle.sh`다 (위). 이 절은 작은 일이거나 과정을 지켜보고 싶을 때 서브에이전트로 손수 왕복하는 방법이다. 판정 기준과 최종 결과(`PASS` / `MAX_ROUNDS` / `SPEC_ISSUE` / `DEV_ESCALATION`)는 `cycle.sh`·`run-cycle.sh`와 같다. 왕복만 팀장이 직접 돌린다.
 0. 역할을 부르기 전에 `~/.claude/team/members.md` 「## 구성」 표에서 그 역할의 CLI·모델·effort 를 본다 (기본: `qa` = codex `gpt-5.6-sol`/`low`, `dev` = claude).
    - `claude`: Agent 도구 `subagent_type: <역할 정의 이름>` (`dev-claude` → `dev`), 모델은 표의 값.
    - `codex` 이고 역할이 QA: 먼저 Agent 도구 `subagent_type: codex:codex-rescue` (codex 플러그인)로 부른다. 프롬프트 맨 앞에 `--fresh --write --wait --model <표의 모델> --effort <표의 effort>` 를 쓴다 (`--write`: "코드 수정 금지" 문구 때문에 래퍼가 읽기 전용으로 바꾸지 않게, `--wait`: 백그라운드로 돌면 응답이 비어 실패와 구분이 안 되므로) (모델을 빼면 codex 전역 기본 모델로 돈다. effort 칸이 비면 `--effort` 를 뺀다). 이어서 아래 `codex exec` 예시와 같은 과제 문장(역할 파일 읽기, 스펙·범위·dev-report 경로, `test-round-<N>.md` 에 쓰고 첫 줄 VERDICT, 코드 수정 금지)을 쓴다. 판정은 응답이 아니라 리포트 파일 첫 줄로 읽는다. `/codex:review` 는 읽기 전용이라 리포트를 못 쓰므로 쓰지 않는다. 예:

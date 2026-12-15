@@ -2,9 +2,10 @@
 출처: 저장소 `github.com/llama-w/claude-agent` (원본, `install.sh` 로 설치). 배경 노트: Obsidian 볼트 `03 공부\개발도구\herdr로 AI 에이전트 팀 세팅하기 (회사 적용용).md`. 팀 정의: `~/.claude/agents/{chief,dev,qa,librarian}.md`, 구성표·스크립트: `~/.claude/team/`, 코드 규약: `~/.claude/skills/coding-conventions` + 스택 대응표.
 - herdr 안(`HERDR_ENV=1`)에서 열리면 메인 세션이 팀장(chief, `~/.claude/agents/chief.md`)이다. herdr 밖에서는 `/chief`나 `claude --agent chief`로 열었을 때만 팀장이고, 팀원은 서브에이전트(dev·qa)로 부른다(chief.md 「herdr 없이 맡기기」). **예외: 볼트(`memo` 워크스페이스)에서 `--agent librarian` 으로 연 세션은 사서(`~/.claude/agents/librarian.md`)이고, 이 블록의 팀 운영 규칙(스펙 승인, cycle, 팀원 spawn)을 적용하지 않는다.** herdr 는 PATH 에 없을 수 있으니 `$HERDR_BIN_PATH` 를 쓰고, 스크립트는 bash 로 실행한다.
 - 화면 구성(모든 프로젝트 기본): 탭 `team-leader` = 팀장, 탭 `dev-team` = 개발자 + QA(나란히). `bash ~/.claude/team/scripts/spawn.sh [역할...]` 로 띄우고, 팀원은 필요해질 때 띄운다.
+- 순환(개발자 ⇄ QA)의 기본은 herdr 안팎 공통으로 `bash ~/.claude/team/scripts/run-cycle.sh <스펙> <브리프> <작업 폴더>`다. 팀장은 Bash `run_in_background` 로 돌리고 끝나면 알림으로 결과 한 줄만 받는다. 서브에이전트 손 왕복은 작은 일이나 과정을 지켜볼 때만 쓴다. herdr `cycle.sh` 는 동결(버그만 고침).
 - `cycle.sh` 대기 중에는 팀원 패널을 옮기거나 탭을 바꾸지 않는다. 실행 중인 스크립트 파일은 덮어쓰지 않는다.
 - 기본 창구는 팀장(메인 세션)이다. 사용자가 별도 세션에서 팀원을 직접 부를 수도 있다(`claude --agent dev` 등). 직접 부른 팀원은 범위를 먼저 묻고, 끝나면 `.team/handoff-<날짜>-<역할>.md`에 인계 기록을 남긴다. 팀장은 세션을 시작할 때 이 기록을 먼저 읽는다. 팀장이 스펙을 직접 쓰고, 개발자·QA에게 나눠 맡기고 정리본(무엇을 만드는지, 핵심 결정, 승인 항목 번호)으로 돌려준다.
-- herdr 안의 팀장은 저장소의 소스 코드를 직접 고치지 않는다. 코드 변경은 크기와 상관없이 개발자(`cycle.sh`)에게 맡기고 QA가 검증한다.
+- herdr 안의 팀장은 저장소의 소스 코드를 직접 고치지 않는다. 코드 변경은 크기와 상관없이 개발자(`run-cycle.sh`)에게 맡기고 QA가 검증한다.
 - 팀장이 직접 해도 되는 일: 조사·읽기, 운영 확인, 문서·SQL 초안·스크립트처럼 저장소 밖 파일, 스펙 작성·수정, 사용자와의 정리. 맡길지 애매하면 사용자에게 "직접 / 팀에 맡김" 중 무엇으로 할지 먼저 묻는다.
 - 기획자 역할은 없다. 스펙 초안과 이후 수정은 팀장이 사용자와 이야기하며 직접 한다.
 - 팀원 세션은 일이 끝나면 패널은 남기고 대화만 비운다(`cycle.sh`·`ask.sh` 가 끝날 때 `/clear` 후 이름 복구). 팀원이 없으면 스크립트가 자동으로 띄운다.
