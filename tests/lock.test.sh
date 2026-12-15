@@ -31,7 +31,7 @@ sleep 300 & LIVE=$!
 sleep 0 & DEAD=$!; wait "$DEAD" 2>/dev/null || true
 mkdir -p "$RUN"; echo "$LIVE" > "$RUN/live-x.$LIVE.pid"; echo "$DEAD" > "$RUN/dead-x.$DEAD.pid"
 alive="$(CLAUDE_HOME="$TMP/home" bash -c ". '$LOCK'; lock_alive")"
-if printf '%s\n' "$alive" | grep -q 'live-x.pid' && ! printf '%s' "$alive" | grep -q 'dead-x' && [ ! -e "$RUN/dead-x.$DEAD.pid" ] && [ -e "$RUN/live-x.$LIVE.pid" ]; then
+if printf '%s\n' "$alive" | grep -q "live-x.$LIVE.pid" && ! printf '%s' "$alive" | grep -q 'dead-x' && [ ! -e "$RUN/dead-x.$DEAD.pid" ] && [ -e "$RUN/live-x.$LIVE.pid" ]; then
   pass "lock_alive_lists_live_removes_dead"; else bad "lock_alive_lists_live_removes_dead: [$alive]"; fi
 kill "$LIVE" 2>/dev/null || true; wait "$LIVE" 2>/dev/null || true
 rm -f "$RUN"/*.pid
