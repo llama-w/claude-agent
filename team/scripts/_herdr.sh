@@ -22,22 +22,8 @@ for a in json.load(sys.stdin)["result"]["agents"]:
 # Git Bash(MSYS) 가 "/model" 같은 인자를 Windows 경로로 바꾸지 않게 한다
 export MSYS_NO_PATHCONV=1
 
-# 팀원 구성 표 (MEMBERS 로 바꿀 수 있다. 테스트용)
-MEMBERS="${MEMBERS:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/members.md}"
-# member_field <역할> <cli|model|effort|tab>: members.md 「## 구성」 표에서 값을 읽는다.
-#   표에 없는 역할의 cli 는 claude, 나머지 빈칸은 빈 문자열.
-member_field() {
-  local v
-  v="$(awk -F'|' -v r="$1" -v c="$2" '/^## 구성/{on=1;next} /^## /{on=0}
-    on && /^\|/ { for(i=2;i<=6;i++) gsub(/^[ \t]+|[ \t]+$/,"",$i)
-      if($2==r){ if(c=="cli")print $3; else if(c=="model")print $4; else if(c=="effort")print $5; else if(c=="tab")print $6; exit } }' "$MEMBERS" 2>/dev/null)"
-  [ -z "$v" ] && [ "$2" = cli ] && v=claude
-  echo "$v"
-}
-# 역할 정의 이름: 접미사 행(dev-b, dev-claude)은 같은 역할 정의(dev)를 쓴다
-role_base() { echo "${1%%-*}"; }
-# role_prompt <역할>: codex 는 --agent 가 없어 첫 프롬프트로 역할 파일을 읽힌다
-role_prompt() { echo "~/.claude/agents/$(role_base "$1").md 를 읽고 그 역할과 규칙을 이 세션 끝까지 따르라. 프로젝트 규칙은 CLAUDE.md 를 읽는다. 읽었으면 한 줄로 확인만 하라."; }
+# members.md 읽기(member_field, role_base, role_prompt)는 herdr 없이도 쓰므로 _members.sh 에 있다
+. "$(dirname "${BASH_SOURCE[0]}")/_members.sh"
 # launch_args <역할> <cli> <모델> <effort>: herdr agent start -- 뒤에 붙일 CLI 인자를 ARGS 배열에 만든다
 launch_args() {
   case "$2" in
