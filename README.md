@@ -19,7 +19,7 @@ agents/                 팀 역할 정의 → ~/.claude/agents/
 team/                   → ~/.claude/team/
   members.md            역할별 CLI(claude/codex)·모델·effort·탭 표
   CHANGELOG.md          역할·스크립트 변경 이유
-  scripts/              spawn, cycle, ask, dispatch, relayout, memo, _herdr, graph-update(코드 그래프 갱신)
+  scripts/              spawn, cycle, ask, memo, _herdr, graph-update(코드 그래프 갱신)
 skills/team/chief/      /chief 슬래시 명령. 아무 세션이나 팀장으로 바꾼다 (herdr 없어도 됨)
 skills/conventions/     → ~/.claude/skills/<이름>/ (분류 폴더는 펼쳐서 설치)
   coding-conventions/   공통 원칙 1장 + references/(api, db, error, layered: v1 스킬)

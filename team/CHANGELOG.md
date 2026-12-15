@@ -1,5 +1,9 @@
 # 팀 구성 변경 기록
 
+## 2026-12-15 쓰지 않는 파일 제거 (dispatch.sh, relayout.sh, __pycache__)
+- 이유 (사용자 승인): `dispatch.sh`·`relayout.sh` 는 herdr 전용이고 호출하는 스크립트·역할 파일이 없다. `team/scripts/__pycache__` 는 빌드 산출물인데 git 이 추적하고 있었다.
+- 변경: 두 스크립트와 `__pycache__` 를 지우고 README 스크립트 목록에서 뺐다. `.gitignore` 에 `__pycache__/`, `*.pyc` 를 추가했다. 아래 과거 기록은 그대로 둔다.
+
 ## 2026-12-15 run-cycle.sh 실제 실행 확인, rescue QA 의 한계
 - 이유: `codex:codex-rescue` QA 가 샌드박스에서 `ps` 조회가 막힌 채 프로세스 정리 코드를 FAIL 로 판정했다. 맥에서 조회를 막으면 같은 종류의 실패가 났고, 전체 권한 QA 에서는 통과했다.
 - 변경: `chief.md` 에 프로세스·신호 코드는 `run-cycle.sh` 로 검증한다는 줄. `run-cycle.sh` 의 codex QA 는 `approval_policy=never`(C1)로 부르고, QA 프롬프트에 브리프 경로를 넣는다.
