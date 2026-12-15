@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# AI 에이전트 팀(팀장·기획자·개발자·QA) 한 번에 설치.
+# AI 에이전트 팀(팀장·개발자·QA) 한 번에 설치.
 # 사용: bash install.sh            (Git Bash / WSL / macOS / Linux)
 #       DRY_RUN=1 bash install.sh   (무엇을 할지만 출력)
 # 하는 일
 #   1) 필요 도구 확인 (claude, herdr, python, git, codex)
-#   2) ~/.claude/agents/{chief,planner,dev,qa,librarian}.md, ~/.claude/team/ 설치 (바뀌는 기존 파일만 백업,
+#   2) ~/.claude/agents/{chief,dev,qa,librarian}.md, ~/.claude/team/ 설치 (바뀌는 기존 파일만 백업,
 #      backup-team-* 는 최근 KEEP_BACKUPS(기본 5)개만 남김)
 #   2-1) skills/<분류>/<이름>/ → ~/.claude/skills/<이름>/ 설치 (분류 폴더는 저장소 정리용, 설치할 때는 펼친다)
 #   3) ~/.claude/CLAUDE.md 에 「AI 에이전트 팀 운영 방식」 블록 넣기/교체 (표시 줄 사이만 바꿈)
@@ -39,13 +39,13 @@ if [ -z "$PY" ]; then
 fi
 echo "2) 팀 파일 설치 → $DEST (기존 것은 $BAK 로 백업)"
 run mkdir -p "$DEST/agents" "$DEST/team/scripts"
-for f in agents/chief.md agents/planner.md agents/dev.md agents/qa.md agents/librarian.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
+for f in agents/chief.md agents/dev.md agents/qa.md agents/librarian.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
   rel="${f#$KIT/}"; src="$KIT/$rel"; dst="$DEST/$rel"
   if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then run mkdir -p "$BAK/$(dirname "$rel")"; run cp "$dst" "$BAK/$rel"; fi
   run cp "$src" "$dst"
 done
 run chmod +x "$DEST/team/scripts/"*.sh
-ok "agents 5개, team/members.md, team/scripts"
+ok "agents 4개, team/members.md, team/scripts"
 
 if [ -d "$KIT/skills" ]; then
   n=0
@@ -58,8 +58,8 @@ if [ -d "$KIT/skills" ]; then
   ok "skills ${n}개"
 fi
 
-# 예전 에이전트·스킬 정리: v1(llama-*)과 v1 스킬은 규약 스킬의 references/ 로 들어갔고, v2 이름(lead/developer/tester)은 v3.0 에서 바뀌었다. 남아 있으면 따로 자동 호출되어 규약과 부딪치므로 백업 후 지운다.
-LEGACY_AGENTS="lead developer tester llama-ja-designer llama-ja-dev llama-ja-qa llama-ja-reviewer llama-py-designer llama-py-dev llama-py-qa llama-py-reviewer"
+# 예전 에이전트·스킬 정리: v1(llama-*)과 v1 스킬은 규약 스킬의 references/ 로 들어갔고, v2 이름(lead/developer/tester)은 v3.0 에서 바뀌었고, planner 는 v3.2 에서 없앴다(팀장이 스펙을 쓴다). 남아 있으면 따로 자동 호출되어 규약과 부딪치므로 백업 후 지운다.
+LEGACY_AGENTS="planner lead developer tester llama-ja-designer llama-ja-dev llama-ja-qa llama-ja-reviewer llama-py-designer llama-py-dev llama-py-qa llama-py-reviewer"
 LEGACY_SKILLS="api-design db-design error-handling layered-architecture controller-pattern dto-conversion repository-pattern python-fastapi-router python-pydantic-schema python-sqlalchemy-async python-exception-handling"
 m=0
 for a in $LEGACY_AGENTS; do
@@ -110,6 +110,6 @@ cat <<'TXT'
 
 완료. 다음 순서로 시작:
   1) 프로젝트 폴더에서 herdr 실행 → 첫 패널에서 claude (팀장, /model opus)
-  2) 팀장에게: bash ~/.claude/team/scripts/spawn.sh   (기획자·개발자·QA 패널 생성)
+  2) 팀장에게: bash ~/.claude/team/scripts/spawn.sh   (개발자·QA 패널 생성)
   3) 프로젝트 규칙(지정 문서, 커밋·push 규칙 등)은 그 저장소 CLAUDE.md 에 적는다
 TXT

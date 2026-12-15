@@ -1,5 +1,14 @@
 # 팀 구성 변경 기록
 
+## 2026-12-15 v3.2 기획자(planner) 제거, 스펙은 팀장이 쓴다
+- 이유 (사용자 결정): 팀 흐름이 느리다. 팀장이 과제를 쓰고 → 기획자(opus)가 스펙을 쓰고 → 팀장이 다시 검토·수정하느라 같은 맥락을 두 번 읽었다. 스펙 논의는 어차피 팀장과 사용자가 계속 하므로 팀장이 처음부터 쓴다.
+- 변경:
+  - `agents/planner.md` 삭제. 스펙 작성 규칙(경로·`초안 (승인 필요)`·Given/When/Then·「외부에 보이는 변경 목록」·「결정 사항」·「문서 이탈」·자체 점검)은 `chief.md` 「기획」으로 옮김
+  - `members.md`: planner 행 삭제, 팀장 탭은 팀장 혼자
+  - 팀 블록·README·`/chief` 스킬·`dispatch.sh` 사용법에서 planner 제거
+  - `install.sh`: planner 를 예전 에이전트 목록에 넣어, 이미 설치된 `~/.claude/agents/planner.md` 는 백업 폴더로 옮긴다
+- 떠 있는 `<라벨>-planner` 패널은 닫는다.
+
 ## 2026-12-09 codex QA 는 승인 없이 실행
 - 이유 (사용자 결정): codex 기본 승인 정책이 명령마다 승인을 물어 `cycle.sh` 의 QA 가 `blocked` 로 멈췄다(Tastile iOS 검증 중 `sh front/scripts/test.sh`). iOS 빌드는 DerivedData·시뮬레이터 등 저장소 밖에 쓰므로 sandbox 제한도 둘 수 없다.
 - 변경: `_herdr.sh` `launch_args` 에서 역할 정의가 qa 인 codex 행(qa, qa-b)에 `--ask-for-approval never --sandbox danger-full-access` 를 붙인다. dev 의 codex 행은 그대로(승인 정책 기본값). 코드 수정 금지는 qa 역할 규칙으로 지킨다.

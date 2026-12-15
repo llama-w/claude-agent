@@ -13,7 +13,7 @@ agent_status() { "$H" agent list | "$PY" -c 'import sys,json
 for a in json.load(sys.stdin)["result"]["agents"]:
     if a["pane_id"]==sys.argv[1]: print(a.get("agent_status","unknown")); break' "$1"; }
 pane="$(ensure_agent "$ROLE")"; [ -n "$pane" ] || { log "$ROLE 를 띄우지 못함"; exit 4; }
-# 끝나면 대화를 비운다(패널은 남김) (기획자는 문서 한 번 쓰고 끝, 이후 논의는 팀장과 사용자가 한다)
+# 끝나면 대화를 비운다(패널은 남김)
 trap 'reset_agent "$ROLE"' EXIT
 before="$(mtime "$FILE")"; start="$(date +%s)"; idle_since=0
 "$H" agent prompt "$pane" "$PROMPT" >/dev/null || { log "$ROLE 전송 실패"; exit 4; }

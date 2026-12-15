@@ -1,19 +1,18 @@
 # claude-agent v3
 
-Claude Code 에이전트 팀(팀장·기획자·개발자·QA), 볼트 사서와 코드 규약 스킬을 담은 저장소다. herdr 패널 위에서 돈다.
+Claude Code 에이전트 팀(팀장·개발자·QA), 볼트 사서와 코드 규약 스킬을 담은 저장소다. herdr 패널 위에서 돈다.
 
 **이 저장소가 팀 설정의 유일한 원본이다.** 고칠 때는 여기서 고치고 `setup.sh`(또는 `install.sh`)로 반영한다 (아래 「설정을 고칠 때」).
 
 - v1(태그 `v1`): llama-ja/py 에이전트 8개 + 스킬 11개. 단독 호출형.
 - v2: 팀 4역할 + 순환 스크립트 + 언어 무관 규약 1장과 스택별 대응표. (브랜치 `v2` = v2.4 마지막)
-- v3: 역할 이름 통일 `chief`·`planner`·`dev`·`qa`·`librarian`. 역할 파일 이름 = `--agent` 이름 = (앞으로) 슬래시 명령 이름.
+- v3: 역할 이름 통일 `chief`·`dev`·`qa`·`librarian`. 역할 파일 이름 = `--agent` 이름 = (앞으로) 슬래시 명령 이름. (v3.2: `planner` 제거, 스펙은 팀장이 쓴다)
 
 ## 구조
 
 ```
 agents/                 팀 역할 정의 → ~/.claude/agents/
   chief.md              팀장 (메인 세션). 계획, 스펙, 분배, 판정, push
-  planner.md            기획자. 스펙 초안을 한 번 쓰고 끝낸다
   dev.md                개발자. 브리프 하나를 TDD로 구현하고 커밋한다
   qa.md                 QA. 인수 조건으로 검증만 한다 (코드 수정 금지)
   librarian.md          사서. 볼트(메모) 전용 메인 세션. 노트 정리·연결·검색, memo.sh 요청 처리
@@ -63,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 ## herdr 없이 쓰기
 
 1. 아무 Claude Code 세션에서 `/chief`를 치거나, `claude --agent chief`로 연다.
-2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`planner`, `dev`, `qa`)로 부른다.
+2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`dev`, `qa`)로 부른다.
 3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus. dev 가 codex 면 FAIL 2회 → `dev-claude`, 1회 더 → opus, 최대 4회)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
 4. `members.md` 에서 CLI 가 `codex` 인 역할(기본 `qa`)은 서브에이전트 대신 `codex exec` 로 부른다 (예시는 `chief.md`).
 5. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
@@ -88,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 ## 일하는 흐름
 
 1. 사용자는 팀장에게만 요청한다.
-2. 팀장이 기획자에게 스펙 초안을 맡긴다. `ask.sh planner <스펙> STATUS "<과제>"`
+2. 팀장이 스펙 초안을 직접 쓴다 (`.team/specs/<기능>.md`).
 3. 팀장과 사용자가 스펙을 고치고 승인한다 (승인 항목 번호).
 4. 팀장이 브리프를 쓰고 순환을 돌린다. `cycle.sh <스펙> <브리프> <작업폴더>`
 5. 개발자 ⇄ QA가 최대 3회 왕복한다. 같은 태스크에서 2회 실패하면 개발자를 opus로 올린다 (dev 가 codex 면 `dev-claude` 에게 넘기고, 최대 4회).

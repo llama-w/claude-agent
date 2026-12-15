@@ -9,7 +9,6 @@
 | 역할 | CLI | 모델 | effort | 탭 | 비고 |
 |---|---|---|---|---|---|
 | chief | claude | opus | | team-leader | 메인 세션. spawn 대상 아님 (모델은 세션의 `/model`로 정함) |
-| planner | claude | opus | | team-leader | |
 | dev | claude | sonnet | | dev-team | |
 | qa | codex | gpt-5.6-sol | low | dev-team | 구현(Claude)과 검증(OpenAI)을 다른 회사 모델로 나눈다 |
 | dev-claude | claude | sonnet | | dev-team | dev 가 codex 일 때 FAIL 2회 뒤 넘겨받는 Claude 개발자. 필요할 때만 뜸 |
@@ -28,9 +27,9 @@
 
 ```
 탭 team-leader                       탭 dev-team
-┌────────────────┬────────────────┐  ┌────────────────┬────────────────┐
-│ chief (팀장)   │ planner        │  │ dev            │ qa             │
-└────────────────┴────────────────┘  └────────────────┴────────────────┘
+┌─────────────────────────────────┐  ┌────────────────┬────────────────┐
+│ chief (팀장)                    │  │ dev            │ qa             │
+└─────────────────────────────────┘  └────────────────┴────────────────┘
 ```
 
 - 사용자는 팀장 탭만 본다. 구현 진행은 필요할 때 `dev-team` 탭에서 본다.
