@@ -88,7 +88,11 @@ check ac1_unknown_model ""         "$(in_herdr member_field nobody model)"
 check ac1_vault_ignored claude     "$(in_herdr member_field librarian cli)"
 
 echo "AC2 launch_args"
-check ac2_codex  "-m gpt-5.6-sol -c model_reasoning_effort=low" "$(in_herdr 'launch_args qa codex gpt-5.6-sol low; echo "${ARGS[*]}"')"
+check ac2_codex  "-m gpt-5.6-sol -c model_reasoning_effort=low --ask-for-approval never --sandbox danger-full-access" "$(in_herdr 'launch_args qa codex gpt-5.6-sol low; echo "${ARGS[*]}"')"
+case "$(in_herdr 'launch_args dev codex gpt-5.6-sol low; echo "${ARGS[*]}"')" in
+  *--ask-for-approval*|*--sandbox*) bad "ac2_codex_dev_no_approval_flags" ;;
+  *) pass ac2_codex_dev_no_approval_flags ;;
+esac
 check ac2_codex_no_effort "-m gpt-5.6-sol" "$(in_herdr 'launch_args dev codex gpt-5.6-sol ""; echo "${ARGS[*]}"')"
 check ac2_claude "--agent dev --model sonnet" "$(in_herdr 'launch_args dev-claude claude sonnet ""; echo "${ARGS[*]}"')"
 check ac2_claude_effort "--agent qa --model sonnet --effort high" "$(in_herdr 'launch_args qa-claude claude sonnet high; echo "${ARGS[*]}"')"
