@@ -20,8 +20,12 @@ for s in dispatch relayout; do
   if grep -rq "$s\.sh" README.md team/scripts agents skills 2>/dev/null; then bad "ac2_no_ref_$s"; else pass "ac2_no_ref_$s"; fi
 done
 
-# AC3: CHANGELOG 최상단 항목에 제거 이유가 있다
-top="$(awk '/^## /{n++} n==1' team/CHANGELOG.md)"
-if echo "$top" | grep -q 'dispatch.sh' && echo "$top" | grep -q 'relayout.sh' && echo "$top" | grep -q '이유'; then pass "ac3_changelog_top"; else bad "ac3_changelog_top"; fi
+# AC3: CHANGELOG 최상단 항목의 이유 줄에 두 스크립트와 제거 이유(herdr 전용, 호출하는 곳 없음)가 있다
+reason="$(awk '/^## /{n++} n==1 && /^- 이유/' team/CHANGELOG.md)"
+ac3() { if echo "$reason" | grep -q "$2"; then pass "$1"; else bad "$1"; fi; }
+ac3 ac3_reason_dispatch 'dispatch\.sh'
+ac3 ac3_reason_relayout 'relayout\.sh'
+ac3 ac3_reason_herdr_only 'herdr 전용'
+ac3 ac3_reason_no_caller '호출하는 [^.]*없'
 
 exit $fail
