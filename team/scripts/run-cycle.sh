@@ -99,7 +99,7 @@ test_rules() { echo "보고서는 $DIR/test-round-$1.md 에 쓰고 첫 줄을 'V
 model_of() { if [ "$1" = "$OVERRIDE_ROLE" ]; then echo "$ESCALATE_MODEL"; else member_field "$1" model; fi; }
 # build_cmd <역할> <마지막 메시지 파일>: CMD 배열을 만든다. 프롬프트는 항상 stdin 으로 준다.
 #   claude: acceptEdits + 필요한 도구만 허용 (--dangerously-skip-permissions 는 쓰지 않는다). allowedTools 가 가변 인자라 프롬프트를 인자로 주지 않는다.
-#   codex : exec 에는 --ask-for-approval 이 없고 승인 없이 돈다. QA 만 danger-full-access (C1), 개발자는 workspace-write.
+#   codex : exec 에는 --ask-for-approval 이 없어 -c approval_policy=never 로 QA 의 승인 요청을 없앤다. QA 만 danger-full-access (C1), 개발자는 workspace-write.
 build_cmd() {
   local r="$1" last="$2" cli model effort
   cli="$(member_field "$r" cli)"; model="$(model_of "$r")"; effort="$(member_field "$r" effort)"
@@ -107,7 +107,7 @@ build_cmd() {
     claude) CMD=(claude -p --agent "$(role_base "$r")" --model "$model"); [ -n "$effort" ] && CMD+=(--effort "$effort")
             CMD+=(--permission-mode acceptEdits --allowedTools "Bash Edit Write Read Grep Glob") ;;
     codex)  CMD=(codex exec -m "$model"); [ -n "$effort" ] && CMD+=(-c "model_reasoning_effort=$effort")
-            if [ "$(role_base "$r")" = qa ]; then CMD+=(-s danger-full-access); else CMD+=(-s workspace-write); fi
+            if [ "$(role_base "$r")" = qa ]; then CMD+=(-s danger-full-access -c approval_policy=never); else CMD+=(-s workspace-write); fi
             CMD+=(--skip-git-repo-check -o "$last" -) ;;
     *) log "지원하지 않는 CLI: $cli ($r)"; echo "DEV_ESCALATION $r CLI 오류"; exit 4 ;;
   esac

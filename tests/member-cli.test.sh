@@ -2,6 +2,8 @@
 # 팀원 CLI(claude / codex) 선택 단위 테스트 (스펙 .team/specs/member-cli.md AC1~AC4, AC8).
 # herdr 는 가짜 스크립트(H)로 바꿔 보낸 명령을 기록한다. 사용: bash tests/member-cli.test.sh
 set -euo pipefail
+# 부모 순환이 넘긴 제어 환경변수를 상속하지 않는다 (케이스가 필요한 값만 직접 준다)
+unset BASE SKIP_DEV CODEX_DISABLE DEV_ROLE TEST_ROLE ESCALATE_AFTER ESCALATE_MODEL HANDOFF_ROLE IDLE_GRACE KILL_GRACE MEMBERS POLL SETTLE STEP_TIMEOUT
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPTS="$ROOT/team/scripts"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT

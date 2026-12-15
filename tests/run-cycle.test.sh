@@ -3,6 +3,8 @@
 # claude·codex 는 PATH 앞의 가짜 명령이다. 실제 호출 없음, ~/.claude 도 쓰지 않는다 (CLAUDE_HOME=임시).
 # 사용: bash tests/run-cycle.test.sh
 set -uo pipefail
+# 부모 순환이 넘긴 제어 환경변수를 상속하지 않는다 (케이스가 필요한 값만 직접 준다)
+unset BASE SKIP_DEV CODEX_DISABLE DEV_ROLE TEST_ROLE ESCALATE_AFTER ESCALATE_MODEL HANDOFF_ROLE IDLE_GRACE KILL_GRACE MEMBERS POLL SETTLE STEP_TIMEOUT
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUNCYCLE="$ROOT/team/scripts/run-cycle.sh"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -163,7 +165,7 @@ has flags_agent_model "agent=dev model=sonnet" "$c1"
 c2="$(calls | sed -n 2p)"
 has flags_qa_codex "codex kind=qa" "$c2"; has flags_qa_model "model=gpt-x" "$c2"
 has flags_qa_effort "model_reasoning_effort=low" "$c2"; has flags_qa_sandbox "-s danger-full-access" "$c2"
-has flags_qa_out "-o " "$c2"; hasnt flags_qa_no_dangerously "dangerously" "$c2"
+has flags_qa_approval "approval_policy=never" "$c2"; has flags_qa_out "-o " "$c2"; hasnt flags_qa_no_dangerously "dangerously" "$c2"
 has flags_codex_herdr_none "herdr=none" "$c2"
 [ -s "$FAKE/prompt.1" ] && pass prompt_stdin_claude || bad prompt_stdin_claude
 [ -s "$FAKE/prompt.2" ] && pass prompt_stdin_codex || bad prompt_stdin_codex
