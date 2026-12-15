@@ -64,7 +64,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 1. 아무 Claude Code 세션에서 `/chief`를 치거나, `claude --agent chief`로 연다.
 2. 팀장은 같은 방식(스펙 승인 → 분배 → 판정)으로 일한다. 팀원은 패널 대신 서브에이전트(`dev`, `qa`)로 부른다.
 3. 개발자 ⇄ QA 왕복(최대 3회, 2회 FAIL이면 opus. dev 가 codex 면 FAIL 2회 → `dev-claude`, 1회 더 → opus, 최대 4회)은 `cycle.sh` 대신 팀장이 직접 돌린다. 리포트는 작업 폴더의 파일로 남긴다 (`chief.md` 「herdr 없이 맡기기」).
-4. `members.md` 에서 CLI 가 `codex` 인 역할(기본 `qa`)은 서브에이전트 대신 `codex exec` 로 부른다 (예시는 `chief.md`).
+4. `members.md` 에서 CLI 가 `codex` 인 역할(기본 `qa`)은 codex 플러그인 서브에이전트 `codex:codex-rescue` 로 부른다. 플러그인이 없거나 실패하면 `codex exec`, 그것도 안 되면 Claude `qa` 로 부른다 (예시는 `chief.md`).
 5. 팀원 하나만 직접 부를 수도 있다. 예: "qa 로 `.team/specs/x.md` 기준 `abc123..HEAD` 검증해 줘". 이때는 스펙·범위 같은 입력을 직접 준다.
 
 ## 팀원 CLI·모델 바꾸기
