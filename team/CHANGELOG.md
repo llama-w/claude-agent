@@ -2,7 +2,7 @@
 
 ## 2026-12-15 setup 실행 중 검사를 잠금 파일로, KEEP_BACKUPS 검증
 - 이유 (사용자 승인 1, 2): `ps` 명령줄 파싱은 순환마다 예외가 하나씩 나와 MAX_ROUNDS 에 닿았다. 프로세스 이름 대신 스크립트가 직접 남기는 잠금 파일로 바꾸면 파싱이 필요 없다. 양이 아닌 `KEEP_BACKUPS` 는 백업을 의도와 다르게 지울 수 있어 막는다.
-- 변경: 새 `team/scripts/_lock.sh` (`lock_acquire`, `lock_release`, `lock_alive`). `cycle.sh`·`ask.sh` 가 시작할 때 `${CLAUDE_HOME:-~/.claude}/team/run/<스크립트>-<작업 폴더>.pid` 를 쓰고 종료·INT·TERM 때 지운다. `setup.sh` 는 `lock_alive` 로 확인하고 `ps` 파싱·`SETUP_PROC_LIST` 를 없앴다. `install.sh` 는 `KEEP_BACKUPS` 가 양의 정수가 아니면 아무것도 하지 않고 오류로 멈춘다. 테스트 `tests/lock.test.sh` 추가.
+- 변경: 새 `team/scripts/_lock.sh` (`lock_acquire`, `lock_release`, `lock_alive`). `cycle.sh`·`ask.sh` 가 시작할 때 `${CLAUDE_HOME:-~/.claude}/team/run/<스크립트>-<작업 폴더>.<PID>.pid` (같은 이름을 동시에 잡아도 프로세스마다 자기 파일) 를 쓰고 종료·INT·TERM 때 지운다. `setup.sh` 는 `lock_alive` 로 확인하고 `ps` 파싱·`SETUP_PROC_LIST` 를 없앴다. `install.sh` 는 `KEEP_BACKUPS` 가 양의 정수가 아니면 아무것도 하지 않고 오류로 멈춘다. 테스트 `tests/lock.test.sh` 추가.
 
 ## 2026-12-15 herdr 밖 QA 는 codex 플러그인(codex:codex-rescue)으로
 - 이유 (사용자 결정 A1~A4): codex 플러그인이 설치되어 서브에이전트로 codex 를 부를 수 있다. `codex exec` 를 손으로 조립하는 것보다 호출이 짧고 세션 안 서브에이전트 흐름과 같다. rescue 는 모델·effort 를 지정하지 않으면 전역 기본(gpt-6-astra)으로 돌아서 members.md 값을 넘긴다. `/codex:review` 는 읽기 전용이라 순환 QA 에 못 쓴다.

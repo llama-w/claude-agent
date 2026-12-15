@@ -99,13 +99,13 @@ if [ "$rc" != 0 ] && [ ! -e "$TMP/hchk" ] && printf '%s' "$out" | grep -q 'broke
 K="$TMP/k2"; newkit "$K"
 sleep 300 & LIVE=$!
 sleep 0 & DEAD=$!; wait "$DEAD" 2>/dev/null || true
-H2="$TMP/h2"; mkdir -p "$H2/team/run"; echo "$LIVE" > "$H2/team/run/cycle-proj.pid"
+H2="$TMP/h2"; mkdir -p "$H2/team/run"; echo "$LIVE" > "$H2/team/run/cycle-proj.$LIVE.pid"
 run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
-if [ "$rc" != 0 ] && [ ! -e "$H2/agents" ] && [ -f "$H2/team/run/cycle-proj.pid" ] && printf '%s' "$out" | grep -q 'cycle-proj.pid'; then
+if [ "$rc" != 0 ] && [ ! -e "$H2/agents" ] && [ -f "$H2/team/run/cycle-proj.$LIVE.pid" ] && printf '%s' "$out" | grep -q "cycle-proj.$LIVE.pid"; then
   pass "ac2_live_lock_stops"; else bad "ac2_live_lock_stops: rc=$rc $out"; fi
-H2="$TMP/h2b"; mkdir -p "$H2/team/run"; echo "$DEAD" > "$H2/team/run/ask-proj.pid"
+H2="$TMP/h2b"; mkdir -p "$H2/team/run"; echo "$DEAD" > "$H2/team/run/ask-proj.$DEAD.pid"
 run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
-if [ "$rc" = 0 ] && [ -f "$H2/agents/chief.md" ] && [ ! -e "$H2/team/run/ask-proj.pid" ]; then
+if [ "$rc" = 0 ] && [ -f "$H2/agents/chief.md" ] && [ ! -e "$H2/team/run/ask-proj.$DEAD.pid" ]; then
   pass "ac2_dead_lock_removed_continues"; else bad "ac2_dead_lock_removed_continues: rc=$rc $out"; fi
 run_setup "$K" "$TMP/bin-py" "$TMP/h2c" --no-pull
 if [ "$rc" = 0 ] && [ -f "$TMP/h2c/agents/chief.md" ]; then pass "ac2_no_lock_dir_continues"; else bad "ac2_no_lock_dir_continues: rc=$rc $out"; fi
