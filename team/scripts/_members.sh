@@ -16,3 +16,9 @@ member_field() {
 role_base() { echo "${1%%-*}"; }
 # role_prompt <역할>: codex 는 --agent 가 없어 첫 프롬프트로 역할 파일을 읽힌다
 role_prompt() { echo "~/.claude/agents/$(role_base "$1").md 를 읽고 그 역할과 규칙을 이 세션 끝까지 따르라. 프로젝트 규칙은 CLAUDE.md 를 읽는다. 읽었으면 한 줄로 확인만 하라."; }
+# member_exists <역할>: members.md 「## 구성」 표에 그 역할 행이 있으면 0.
+member_exists() {
+  awk -F'|' -v r="$1" '/^## 구성/{on=1;next} /^## /{on=0}
+    on && /^\|/ { x=$2; gsub(/^[ \t]+|[ \t]+$/,"",x); if(x==r){f=1} }
+    END{exit f?0:1}' "$MEMBERS" 2>/dev/null
+}
