@@ -3,7 +3,7 @@
 # 사용: ask.sh <역할> <리포트 파일> <판정 키 STATUS|VERDICT> "<프롬프트>"
 # 종료 코드: 0 완료 / 4 에스컬레이션(에이전트 없음, 리포트 없이 쉼, 시간 초과)
 set -euo pipefail
-SDIR="$(cd "$(dirname "$0")" && pwd)"; . "$SDIR/_herdr.sh"
+SDIR="$(cd "$(dirname "$0")" && pwd)"; . "$SDIR/_herdr.sh"; . "$SDIR/_lock.sh"
 ROLE="${1:?role}"; FILE="${2:?report}"; KEY="${3:?key}"; PROMPT="${4:?prompt}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-10800}"; IDLE_GRACE="${IDLE_GRACE:-300}"
 log() { echo "[$(date +%H:%M:%S)] $*" >&2; }
@@ -14,7 +14,8 @@ for a in json.load(sys.stdin)["result"]["agents"]:
     if a["pane_id"]==sys.argv[1]: print(a.get("agent_status","unknown")); break' "$1"; }
 pane="$(ensure_agent "$ROLE")"; [ -n "$pane" ] || { log "$ROLE 를 띄우지 못함"; exit 4; }
 # 끝나면 대화를 비운다(패널은 남김)
-trap 'reset_agent "$ROLE"' EXIT
+lock_acquire "ask-${ROLE}-$(basename "$(cd "$(dirname "$FILE")" 2>/dev/null && pwd || echo .)")"
+trap 'lock_release; reset_agent "$ROLE"' EXIT
 before="$(mtime "$FILE")"; start="$(date +%s)"; idle_since=0
 "$H" agent prompt "$pane" "$PROMPT" >/dev/null || { log "$ROLE 전송 실패"; exit 4; }
 log "$ROLE 에게 보냄 ($pane), 리포트 대기: $FILE"

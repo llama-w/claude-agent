@@ -2,7 +2,7 @@
 # setup.sh / install.sh / setup.ps1 / README 단위 테스트 (스펙 .team/specs/setup.md AC1~AC6).
 # 실제 ~/.claude, brew/winget, 프로세스 목록, 이 저장소의 git pull 은 쓰지 않는다:
 #   CLAUDE_HOME=임시 폴더, PATH=필요한 도구만 링크한 임시 bin(+가짜 brew·claude·codex),
-#   SETUP_PROC_LIST=가짜 프로세스 목록, 임시 origin/clone 저장소.
+#   임시 origin/clone 저장소.
 # 사용: bash tests/setup.test.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,11 +45,11 @@ newkit() {  # newkit <폴더> : origin 을 clone
 upstream_commit() {  # origin 에 커밋 하나 추가
   echo "x$RANDOM" >> "$SRC/team/members.md"; G -C "$SRC" commit -qam up; G -C "$SRC" push -q origin HEAD:main
 }
-# run_setup <kit> <bin> <home> [옵션...] : stdin 없음, 프로세스 목록 비움 (SETUP_PROC_LIST 가 이미 있으면 그대로)
+# run_setup <kit> <bin> <home> [옵션...] : stdin 없음
 run_setup() {
   local kit="$1" bin="$2" home="$3"; shift 3
   set +e
-  out="$(env -i HOME="$TMP/userhome" PATH="$bin" CLAUDE_HOME="$home" SETUP_PROC_LIST="${PROCS-}" \
+  out="$(env -i HOME="$TMP/userhome" PATH="$bin" CLAUDE_HOME="$home" \
         bash "$kit/setup.sh" "$@" </dev/null 2>&1)"; rc=$?
   set -e
 }
@@ -59,7 +59,7 @@ mkdir -p "$TMP/userhome"
 # ---------- AC1 ----------
 K="$TMP/k1"; newkit "$K"; upstream_commit
 echo dirty >> "$K/team/members.md"; h0="$(head_of "$K")"
-PROCS=""; run_setup "$K" "$TMP/bin-py" "$TMP/h1"
+run_setup "$K" "$TMP/bin-py" "$TMP/h1"
 if [ "$rc" != 0 ] && [ "$(head_of "$K")" = "$h0" ] && [ ! -e "$TMP/h1" ] && printf '%s' "$out" | grep -q -- '--no-pull'; then
   pass "ac1_dirty_stops"; else bad "ac1_dirty_stops: rc=$rc $out"; fi
 run_setup "$K" "$TMP/bin-py" "$TMP/h1b" --no-pull
@@ -94,24 +94,24 @@ run_setup "$K" "$TMP/bin-py" "$TMP/hchk" --no-pull
 if [ "$rc" != 0 ] && [ ! -e "$TMP/hchk" ] && printf '%s' "$out" | grep -q 'broken.sh:2:'; then
   pass "check_scripts_fail_stops"; else bad "check_scripts_fail_stops: rc=$rc $out"; fi
 
-# ---------- AC2 ----------
+# ---------- AC2 (잠금 파일) ----------
+# 잠금 폴더 = $CLAUDE_HOME/team/run. 살아 있는 PID → 멈춤, 죽은 PID → 지우고 계속, 폴더 없음 → 계속.
 K="$TMP/k2"; newkit "$K"
-for p in "/bin/bash /Users/x/.claude/team/scripts/cycle.sh spec brief dir" "bash ask.sh planner a b" "/Users/x/.claude/team/scripts/cycle.sh a" \
-         "/bin/bash /tmp/한글 🚀 home/cycle.sh x" "/bin/bash -e /tmp/cycle.sh x" "/bin/bash -x -o pipefail /a b/ask.sh qa q" \
-         "\"C:\\Program Files\\Git\\bin\\bash.exe\" /c/Users/x/.claude/team/scripts/cycle.sh a" \
-         "/bin/bash /tmp/config.sh direct/cycle.sh" "/bin/bash --rcfile /tmp/env.sh /tmp/cycle.sh" "/bin/bash --init-file /e.sh -- /x/ask.sh q" \
-         "/bin/bash /x/cycle.sh dev run/x.sh"; do
-  PROCS="$(printf '%s\n%s' "/usr/bin/login -pf x" "$p")"; run_setup "$K" "$TMP/bin-py" "$TMP/h2"
-  if [ "$rc" != 0 ] && [ ! -e "$TMP/h2" ]; then pass "ac2_running_stops [$p]"; else bad "ac2_running_stops [$p]: rc=$rc $out"; fi
-done
-for p in "less /x/team/scripts/cycle.sh" "bash /x/recycle.sh" "vim ask.sh.bak" "/bin/bash -e /tmp/recycle.sh x" "less /a b/cycle.sh" \
-         "/bin/bash /tmp/backup.sh /tmp/cycle.sh" "bash -e /a b/x.sh ask.sh" "/bin/sh -c echo cycle.sh" \
-         "/bin/bash --rcfile /tmp/cycle.sh /tmp/x.sh" "/bin/bash -O extglob /x/cycle.sh.d/run.sh"; do
-  PROCS="$p"; run_setup "$K" "$TMP/bin-py" "$TMP/h2n"
-  if [ "$rc" = 0 ] && [ -d "$TMP/h2n" ]; then pass "ac2_not_running [$p]"; else bad "ac2_not_running [$p]: rc=$rc $out"; fi
-  rm -rf "$TMP/h2n"
-done
-PROCS=""
+sleep 300 & LIVE=$!
+sleep 0 & DEAD=$!; wait "$DEAD" 2>/dev/null || true
+H2="$TMP/h2"; mkdir -p "$H2/team/run"; echo "$LIVE" > "$H2/team/run/cycle-proj.pid"
+run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
+if [ "$rc" != 0 ] && [ ! -e "$H2/agents" ] && [ -f "$H2/team/run/cycle-proj.pid" ] && printf '%s' "$out" | grep -q 'cycle-proj.pid'; then
+  pass "ac2_live_lock_stops"; else bad "ac2_live_lock_stops: rc=$rc $out"; fi
+H2="$TMP/h2b"; mkdir -p "$H2/team/run"; echo "$DEAD" > "$H2/team/run/ask-proj.pid"
+run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
+if [ "$rc" = 0 ] && [ -f "$H2/agents/chief.md" ] && [ ! -e "$H2/team/run/ask-proj.pid" ]; then
+  pass "ac2_dead_lock_removed_continues"; else bad "ac2_dead_lock_removed_continues: rc=$rc $out"; fi
+run_setup "$K" "$TMP/bin-py" "$TMP/h2c" --no-pull
+if [ "$rc" = 0 ] && [ -f "$TMP/h2c/agents/chief.md" ]; then pass "ac2_no_lock_dir_continues"; else bad "ac2_no_lock_dir_continues: rc=$rc $out"; fi
+# ps 명령줄 파싱은 쓰지 않는다: 이름만 cycle.sh 인 프로세스 목록은 영향 없음
+if ! grep -qE 'SETUP_PROC_LIST|running_team_scripts|ps -axo' "$ROOT/setup.sh"; then pass "ac2_no_ps_parsing"; else bad "ac2_no_ps_parsing"; fi
+kill "$LIVE" 2>/dev/null || true; wait "$LIVE" 2>/dev/null || true
 
 # ---------- AC3 ----------
 K="$TMP/k3"; newkit "$K"; rm -f "$TMP/calls.log"
@@ -195,6 +195,15 @@ if [ "$(nbak "$H4")" = 5 ] && [ ! -d "$H4/backup-team-20200101-000003" ] && [ -d
 KEEP=2 inst "$H4"
 if [ "$(nbak "$H4")" = 2 ]; then pass "keep_backups_env"; else bad "keep_backups_env: $(nbak "$H4")"; fi
 KEEP=""
+
+# ---------- AC9 (KEEP_BACKUPS 검증) ----------
+for v in bad 0 -1; do
+  H9="$TMP/h9"; rm -rf "$H9"; inst "$H9"
+  for i in 1 2 3 4 5 6 7; do mkdir -p "$H9/backup-team-20200101-00000$i"; done
+  set +e; o9="$(env -i HOME="$TMP/userhome" PATH="$TMP/bin-py" CLAUDE_HOME="$H9" KEEP_BACKUPS="$v" bash "$ROOT/install.sh" 2>&1)"; r9=$?; set -e
+  if [ "$r9" != 0 ] && [ "$(nbak "$H9")" = 7 ] && printf '%s' "$o9" | grep -q 'KEEP_BACKUPS'; then
+    pass "ac9_keep_backups_invalid [$v]"; else bad "ac9_keep_backups_invalid [$v]: rc=$r9 n=$(nbak "$H9") $o9"; fi
+done
 
 # install.sh 도구 목록에 codex
 out="$(env -i HOME="$TMP/userhome" PATH="$TMP/bin-py" CLAUDE_HOME="$TMP/h4d" DRY_RUN=1 bash "$ROOT/install.sh" 2>&1 || true)"

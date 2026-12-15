@@ -4,9 +4,8 @@
 #   --no-pull  git pull 을 건너뛴다 (커밋 안 된 변경이 있어도 계속)
 #   --yes      없는 도구를 묻지 않고 설치한다 (기본은 묻고, 답이 없으면 N)
 #   --dry-run  pull·설치·도구 설치를 하지 않고 할 일만 출력 (= DRY_RUN=1)
-# 하는 일: 저장소 pull → 스크립트 검사 → 실행 중인 cycle.sh/ask.sh 확인 → 도구 확인(git, python, claude, herdr, codex)
+# 하는 일: 저장소 pull → 스크립트 검사 → 실행 중인 cycle.sh/ask.sh 확인 (잠금 파일) → 도구 확인(git, python, claude, herdr, codex)
 #          → install.sh → 로그인 상태 → 요약 표
-# 테스트용: SETUP_PROC_LIST 가 있으면 프로세스 목록 대신 그 내용을 쓴다.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 ORIG_ARGS=("$@")
@@ -118,47 +117,10 @@ bash "$ROOT/team/scripts/check-scripts.sh" "$ROOT/team/scripts" "$ROOT/setup.sh"
   || die "스크립트 검사 실패 → \$변수 뒤 한글은 \${변수} 로 고친 뒤 다시 실행"
 ok "통과"
 
-# 4) 실행 중 검사: 설치본 cycle.sh/ask.sh 가 돌고 있으면 덮어쓰지 않는다
+# 4) 실행 중 검사: cycle.sh/ask.sh 가 남긴 잠금 파일(살아 있는 PID)이 있으면 덮어쓰지 않는다
 echo "4) 실행 중인 팀 스크립트 확인"
-proc_list() {
-  if [ -n "${SETUP_PROC_LIST+x}" ]; then printf '%s\n' "$SETUP_PROC_LIST"; return; fi
-  case "$(uname -s)" in
-    MINGW*|MSYS*|CYGWIN*) powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | ForEach-Object CommandLine" 2>/dev/null | tr -d '\r' || true ;;
-    *) ps -axo command 2>/dev/null || ps -ef 2>/dev/null || true ;;
-  esac
-}
-# 실행 중인 cycle.sh/ask.sh 줄만 고른다 (stdin: 프로세스 명령줄).
-#  - bash/sh 로 실행 중: 인터프리터 옵션을 건너뛴다 (-e, -o/-O/+o 값, --rcfile/--init-file 값, --). -c 는 명령 문자열이라 제외.
-#    ps 는 공백 경로를 따옴표 없이 보여 주므로 실행 대상의 끝을 확정할 수 없다. 그래서 「.sh 로 끝나는 후보」를 앞에서부터 늘려 가며 본다:
-#    다음 글자가 새 인수처럼 보이면(/ ~ - " C:\ 로 시작하거나 끝) 거기서 멈추고, 아니면(상대 경로·일반 단어) 공백이 든 경로일 수 있어 다음 .sh 까지 늘린다.
-#    지나온 후보 중 하나라도 cycle.sh/ask.sh 면 실행 중으로 본다 (놓치는 것보다 멈추는 쪽이 안전).
-#  - 스크립트를 직접 실행 중: 첫 토큰이 cycle.sh/ask.sh 인 줄. Windows 명령줄의 "C:\...\bash.exe" 도 본다.
-# less cycle.sh, recycle.sh, ask.sh.bak, bash backup.sh /x/cycle.sh, bash --rcfile cycle.sh x.sh 는 제외.
-running_team_scripts() {
-  awk '
-    function is_team(s) { return s ~ /(^|[\/\\"])(cycle|ask)\.sh"?$/ }
-    {
-      line = $0
-      if (match(line, /^"?([^ \t"]*[\/\\])?(cycle|ask)\.sh"?([ \t]|$)/)) { print; next }
-      if (!match(line, /(^|[ \t\/\\"])(ba)?sh(\.exe)?"?[ \t]+/)) next
-      rest = substr(line, RSTART + RLENGTH)
-      while (rest ~ /^[-+]/) {
-        if (rest ~ /^--([ \t]|$)/) { sub(/^--[ \t]*/, "", rest); break }
-        if (rest ~ /^-[A-Za-z]*c([ \t]|$)/) next
-        if (rest ~ /^--(rcfile|init-file)[ \t]+[^ \t]+/) sub(/^--[a-z-]+[ \t]+[^ \t]+[ \t]*/, "", rest)
-        else if (rest ~ /^[-+][A-Za-z]*[oO][ \t]+[^ \t]+/) sub(/^[-+][A-Za-z]*[oO][ \t]+[^ \t]+[ \t]*/, "", rest)
-        else sub(/^[^ \t]+[ \t]*/, "", rest)
-      }
-      end = 0
-      while (match(substr(rest, end + 1), /\.sh("|[ \t]|$)/)) {
-        end = end + RSTART + 2
-        if (is_team(substr(rest, 1, end))) { print; next }
-        tail = substr(rest, end + 1); sub(/^"?[ \t]*/, "", tail)
-        if (tail == "" || tail ~ /^([\/~"-]|[A-Za-z]:[\\\/])/) next
-      }
-    }'
-}
-running="$(proc_list | running_team_scripts || true)"
+. "$ROOT/team/scripts/_lock.sh"
+running="$(lock_alive)"
 if [ -n "$running" ]; then
   printf '    %s\n' "$running" >&2
   die "cycle.sh / ask.sh 가 실행 중이라 설치하지 않았다 (설치본을 덮어쓰지 않기 위해). 끝난 뒤 다시 실행한다."

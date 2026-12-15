@@ -12,10 +12,11 @@
 #
 # 종료 코드: 0 PASS / 2 MAX_ROUNDS / 3 SPEC_ISSUE / 4 DEV_ESCALATION
 set -euo pipefail
-SDIR="$(cd "$(dirname "$0")" && pwd)"; . "$SDIR/_herdr.sh"
+SDIR="$(cd "$(dirname "$0")" && pwd)"; . "$SDIR/_herdr.sh"; . "$SDIR/_lock.sh"
 SPEC="${1:?spec}"; BRIEF="${2:?brief}"; DIR="${3:?workdir}"
 mkdir -p "$DIR"
 DIR="$(cd "$DIR" && pwd)"; BRIEF="$(cd "$(dirname "$BRIEF")" && pwd)/$(basename "$BRIEF")"
+lock_acquire "cycle-$(basename "$DIR")"
 DEV_REPORT="$DIR/dev-report.md"; LOG="$DIR/cycle.log"
 STEP_TIMEOUT="${STEP_TIMEOUT:-10800}"; IDLE_GRACE="${IDLE_GRACE:-300}"
 POLL="${POLL:-15}"; SETTLE="${SETTLE:-5}"
@@ -98,7 +99,7 @@ escalate() {
   return 0
 }
 # 끝나면(PASS·실패·에스컬레이션 모두) 모델을 되돌리고, 쓴 개발자·QA 패널의 대화를 비운다(패널은 남김). 판단에 필요한 것은 리포트 파일에 남아 있다.
-trap 'restore_model; reset_agent $USED' EXIT
+trap 'lock_release; restore_model; reset_agent $USED' EXIT
 BASE="${BASE:-$(head_rev)}"
 log "시작: spec=$SPEC base=${BASE:0:7}"
 if [ -z "${SKIP_DEV:-}" ]; then

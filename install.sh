@@ -13,6 +13,13 @@
 set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd)"
 DEST="${CLAUDE_HOME:-$HOME/.claude}"
+case "${KEEP_BACKUPS:-5}" in
+  ''|*[!0-9]*) kb_bad=1 ;;
+  *) [ "$((10#${KEEP_BACKUPS:-5}))" -ge 1 ] || kb_bad=1 ;;
+esac
+case "${kb_bad:-}" in
+  1) echo "  ✖ KEEP_BACKUPS 는 양의 정수여야 한다 (받은 값: ${KEEP_BACKUPS:-}). 아무것도 설치·삭제하지 않았다." >&2; exit 1 ;;
+esac
 TS="$(date +%Y%m%d-%H%M%S)"; BAK="$DEST/backup-team-$TS"
 run() { if [ -n "${DRY_RUN:-}" ]; then echo "[dry] $*"; else "$@"; fi; }
 ok() { echo "  ✔ $*"; }; warn() { echo "  ! $*"; }
