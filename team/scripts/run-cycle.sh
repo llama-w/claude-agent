@@ -28,13 +28,40 @@ log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG" >&2; }
 field() { grep -E "^$2:" "$1" 2>/dev/null | tail -1 | sed -E "s/^$2:[[:space:]]*//; s/[[:space:]].*//"; }
 sum() { cksum < "$1" 2>/dev/null || echo none; }
 
-# 자식 프로세스 트리를 끝낸다 (pgrep 이 없으면 자식 하나만)
-kill_tree() {
-  local p="$1" c
-  if command -v pgrep >/dev/null 2>&1; then for c in $(pgrep -P "$p" 2>/dev/null || true); do kill_tree "$c"; done; fi
-  kill "$p" 2>/dev/null || true
+# --- 자식 프로세스 트리 정리 ---
+# 순서: 트리의 PID 를 먼저 모은다 → TERM → 최대 KILL_GRACE 초 대기 → 남은 PID(와 그 사이 새로 뜬 후손)에 KILL → 자식 reap.
+# PID 를 먼저 모으는 이유: 부모가 먼저 죽으면 손자의 PPID 가 바뀌어 트리로는 찾을 수 없다.
+KILL_GRACE="${KILL_GRACE:-5}"
+children_of() {  # pgrep 이 있으면 그것을, 없으면 ps 를 쓴다
+  if command -v pgrep >/dev/null 2>&1; then pgrep -P "$1" 2>/dev/null || true
+  else ps -A -o pid= -o ppid= 2>/dev/null | awk -v p="$1" '$2==p{print $1}' || true; fi
 }
-cleanup() { [ -n "$CHILD_PID" ] && kill_tree "$CHILD_PID"; CHILD_PID=""; lock_release; }
+tree_pids() { local c; echo "$1"; for c in $(children_of "$1"); do tree_pids "$c"; done; }
+# 살아 있는지: 아직 reap 하지 않은 좀비는 죽은 것으로 본다
+is_alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  case "$(ps -o stat= -p "$1" 2>/dev/null | tr -d ' ')" in Z*) return 1 ;; esac
+  return 0
+}
+any_alive() { local q; for q in "$@"; do is_alive "$q" && return 0; done; return 1; }
+terminate_tree() {
+  local root="$1" pids q i extra
+  pids="$(tree_pids "$root" | tr '\n' ' ')"
+  for q in $pids; do kill -TERM "$q" 2>/dev/null || true; done
+  i=0
+  while any_alive $pids && [ "$i" -lt $(( KILL_GRACE * 10 )) ]; do sleep 0.1; i=$((i + 1)); done
+  if any_alive $pids; then
+    extra=""; for q in $pids; do is_alive "$q" && extra="$extra $(tree_pids "$q" | tr '\n' ' ')"; done
+    for q in $pids $extra; do kill -KILL "$q" 2>/dev/null || true; done
+  fi
+  wait "$root" 2>/dev/null || true
+}
+# 정리 중에 신호가 또 와도 끝까지 마친다
+cleanup() {
+  trap '' INT TERM
+  [ -n "$CHILD_PID" ] && terminate_tree "$CHILD_PID"
+  CHILD_PID=""; lock_release
+}
 lock_acquire "run-cycle-$(basename "$DIR")"
 trap cleanup EXIT
 
@@ -101,7 +128,7 @@ ask() {
   log "$role 호출 (${CMD[0]}, 모델 $(model_of "$role")), 출력 로그: $lf"
   while kill -0 "$CHILD_PID" 2>/dev/null; do
     if [ $(( $(date +%s) - start )) -ge "$STEP_TIMEOUT" ]; then
-      kill_tree "$CHILD_PID"; wait "$CHILD_PID" 2>/dev/null || true; CHILD_PID=""
+      terminate_tree "$CHILD_PID"; CHILD_PID=""
       log "$role 시간 초과"; echo "DEV_ESCALATION $role 시간 초과"; exit 4
     fi
     sleep "$POLL"

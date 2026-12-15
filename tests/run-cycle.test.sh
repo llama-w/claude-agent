@@ -24,7 +24,15 @@ n=$(( $(cat "$FAKE/n" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE/n"
 prompt="$(cat)"; printf '%s' "$prompt" > "$FAKE/prompt.$n"
 case "$prompt" in *"VERDICT:"*) kind=qa ;; *) kind=dev ;; esac
 echo "$n $cli kind=$kind agent=$agent model=$model herdr=${HERDR_ENV:-none} locks=$(ls "$CLAUDE_HOME"/team/run/*.pid 2>/dev/null | wc -l | tr -d ' ') flags=$*" >> "$FAKE/calls"
-if [ -f "$FAKE/hang" ]; then echo $$ > "$FAKE/childpid"; sleep 60; exit 0; fi
+if [ -f "$FAKE/hang" ]; then
+  echo $$ > "$FAKE/childpid"
+  case "$(cat "$FAKE/hang")" in
+    ignore) trap '' TERM; while :; do sleep 1; done ;;   # TERM 을 무시하는 직접 자식 (sleep 도 무시를 물려받는다)
+    grand)  ( trap '' TERM; exec sleep 60 ) & echo $! > "$FAKE/gpid"; wait ;;   # 부모는 TERM 으로 죽고, TERM 을 무시하는 손자만 남는다
+    *) sleep 60 ;;
+  esac
+  exit 0
+fi
 if [ "$kind" = qa ]; then
   f="$(printf '%s' "$prompt" | grep -oE '[^ ]*test-round-[0-9]+\.md' | tail -1)"
   q=$(( $(cat "$FAKE/qn" 2>/dev/null || echo 0) + 1 )); echo "$q" > "$FAKE/qn"
@@ -198,6 +206,53 @@ newenv PASS; touch "$FAKE/hang"; run "$MC" STEP_TIMEOUT=1 --
 check ac3_timeout_rc 4 "$RC"; has ac3_timeout_last "DEV_ESCALATION" "$LAST"; check ac3_lock_after_timeout 0 "$(nlock)"
 sleep 0.5; if kill -0 "$(cat "$FAKE/childpid")" 2>/dev/null; then bad ac3_timeout_child_killed; else pass ac3_timeout_child_killed; fi
 has ac3_timeout_log "시간 초과" "$(cat "$WD/cycle.log")"
+
+echo "# AC3b TERM 을 무시하는 자식·손자 (KILL 승격)"
+alive() { kill -0 "$1" 2>/dev/null; }
+reap_fake() { local f p; for f in childpid gpid; do p="$(cat "$FAKE/$f" 2>/dev/null)"; [ -n "$p" ] && kill -9 "$p" 2>/dev/null; done; return 0; }
+for mode in ignore grand; do
+  newenv PASS; echo "$mode" > "$FAKE/hang"; rm -f "$FAKE/gpid"
+  run "$MC" STEP_TIMEOUT=1 KILL_GRACE=1 --
+  check "ac3b_${mode}_timeout_rc" 4 "$RC"; check "ac3b_${mode}_timeout_lock" 0 "$(nlock)"
+  sleep 0.3
+  if alive "$(cat "$FAKE/childpid")"; then bad "ac3b_${mode}_timeout_child_gone"; else pass "ac3b_${mode}_timeout_child_gone"; fi
+  if [ -s "$FAKE/gpid" ]; then if alive "$(cat "$FAKE/gpid")"; then bad "ac3b_${mode}_timeout_grandchild_gone"; else pass "ac3b_${mode}_timeout_grandchild_gone"; fi; fi
+  reap_fake
+  # TERM
+  newenv PASS; echo "$mode" > "$FAKE/hang"; rm -f "$FAKE/gpid"
+  ( cd "$REPO" && exec env PATH="$BIN:$PATH" FAKE="$FAKE" CLAUDE_HOME="$HOME_DIR" MEMBERS="$MC" POLL=0.1 KILL_GRACE=1 bash "$RUNCYCLE" spec.md brief.md "$WD" >"$TMP/out" 2>"$TMP/err" ) &
+  sp=$!
+  for _ in $(seq 1 50); do [ -s "$FAKE/childpid" ] && break; sleep 0.1; done
+  sleep 0.3; kill -TERM "$sp"; wait "$sp" 2>/dev/null; rc=$?
+  check "ac3b_${mode}_term_rc" 143 "$rc"; check "ac3b_${mode}_term_lock" 0 "$(nlock)"
+  sleep 0.3
+  if alive "$(cat "$FAKE/childpid")"; then bad "ac3b_${mode}_term_child_gone"; else pass "ac3b_${mode}_term_child_gone"; fi
+  if [ -s "$FAKE/gpid" ]; then if alive "$(cat "$FAKE/gpid")"; then bad "ac3b_${mode}_term_grandchild_gone"; else pass "ac3b_${mode}_term_grandchild_gone"; fi; fi
+  reap_fake
+  # Ctrl+C: python 이 SIGINT 기본 처리로 띄운 뒤 SIGINT 를 보낸다 (백그라운드 잡은 SIGINT 를 무시한 채 시작해서 셸에서는 못 보낸다)
+  newenv PASS; echo "$mode" > "$FAKE/hang"; rm -f "$FAKE/gpid"
+  irc="$(PATH="$BIN:$PATH" FAKE="$FAKE" CLAUDE_HOME="$HOME_DIR" MEMBERS="$MC" POLL=0.1 KILL_GRACE=1 python3 -I - "$RUNCYCLE" "$REPO" "$WD" "$FAKE" <<'PYEOF'
+import os, signal, subprocess, sys, time
+script, repo, wd, fake = sys.argv[1:5]
+p = subprocess.Popen(["bash", script, "spec.md", "brief.md", wd], cwd=repo,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+for _ in range(100):
+    if os.path.exists(os.path.join(fake, "childpid")) and os.path.getsize(os.path.join(fake, "childpid")) > 0: break
+    time.sleep(0.1)
+time.sleep(0.3)
+p.send_signal(signal.SIGINT)
+try: print(p.wait(timeout=20))
+except subprocess.TimeoutExpired:
+    p.kill(); print("timeout")
+PYEOF
+)"
+  check "ac3b_${mode}_int_rc" 130 "$irc"; check "ac3b_${mode}_int_lock" 0 "$(nlock)"
+  sleep 0.3
+  if alive "$(cat "$FAKE/childpid")"; then bad "ac3b_${mode}_int_child_gone"; else pass "ac3b_${mode}_int_child_gone"; fi
+  if [ -s "$FAKE/gpid" ]; then if alive "$(cat "$FAKE/gpid")"; then bad "ac3b_${mode}_int_grandchild_gone"; else pass "ac3b_${mode}_int_grandchild_gone"; fi; fi
+  reap_fake
+done
 
 echo "# AC4 codex 대체"
 newenv PASS; run "$MC" CODEX_DISABLE=1 --
