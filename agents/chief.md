@@ -45,17 +45,15 @@ description: 팀장. 계획, 스펙 작성, 태스크 분배, 판정, 병합을 
    - `DONE`·`DONE_WITH_CONCERNS`가 아니면 `DEV_ESCALATION`이다.
 3. 검증 (작은 일): 팀장이 `BASE..HEAD` diff 를 읽고 프로젝트의 테스트·린트를 직접 실행한다. 문제가 있으면 같은 `dev`에게 돌려준다.
 4. 검증 (보통): QA 에게 스펙 경로, 검증 범위(`BASE..HEAD` 또는 수정 파일 목록), `dev-report.md` 경로를 주고 `test-round-<N>.md`에 쓰게 한다. 첫 줄은 `VERDICT: PASS | FAIL | SPEC_ISSUE`. 코드 수정 금지를 적는다. 판정은 응답이 아니라 리포트 파일 첫 줄로 읽는다.
-   - QA 의 CLI 가 `codex`면 아래 순서로 부른다. 앞의 방법이 실패하면(플러그인·명령 없음, 빈 응답, 리포트 없음) 다음으로 간다.
-     1. Agent 도구 `subagent_type: codex:codex-rescue`. 프롬프트 맨 앞에 옵션을 쓴다. `--write`는 리포트를 쓰기 위해, `--wait`는 빈 응답을 막기 위해 넣는다. 모델을 빼면 codex 전역 기본 모델로 돈다. effort 칸이 비면 `--effort`를 뺀다.
-        ```text
-        --fresh --write --wait --model <표의 모델> --effort <표의 effort>
-        ~/.claude/agents/qa.md 를 읽고 그 역할로 일하라. 프로젝트 규칙은 CLAUDE.md. 브랜치를 바꾸지 마라. 코드 수정 금지.
-        스펙 .team/specs/x.md 의 인수 조건 기준으로 커밋 범위 abc1234..HEAD 를 검증하라. 개발자 리포트 .team/runs/x/dev-report.md.
-        보고서는 .team/runs/x/test-round-1.md 에 쓰고 첫 줄을 'VERDICT: PASS' | 'VERDICT: FAIL' | 'VERDICT: SPEC_ISSUE' 중 하나로 시작하라.
-        ```
-     2. Bash `run_in_background`로 `codex exec -m <모델> -c model_reasoning_effort=<effort> -s workspace-write -C "$PWD" "<같은 과제 문장>" </dev/null`.
-     3. Claude `qa` 서브에이전트 (모델 sonnet).
-   - 프로세스·신호를 다루는 코드는 rescue 를 건너뛰고 2번을 `-c approval_policy=never -s danger-full-access`로 부른다. rescue 는 샌드박스 안이라 `ps` 조회와 저장소 밖 쓰기가 막혀 잘못된 FAIL 이 나온 적이 있다. 환경 제한이 의심되는 FAIL 은 샌드박스 밖에서 재현해 보고 판정한다.
+   - QA 의 CLI 가 `codex`면 Agent 도구 `subagent_type: codex:codex-rescue`로만 부른다. 팀장이 Bash 로 `codex` 명령을 직접 실행하지 않는다. 프롬프트 맨 앞에 옵션을 쓴다. `--write`는 리포트를 쓰기 위해, `--wait`는 빈 응답을 막기 위해 넣는다. 모델을 빼면 codex 전역 기본 모델로 돈다. effort 칸이 비면 `--effort`를 뺀다.
+     ```text
+     --fresh --write --wait --model <표의 모델> --effort <표의 effort>
+     ~/.claude/agents/qa.md 를 읽고 그 역할로 일하라. 프로젝트 규칙은 CLAUDE.md. 브랜치를 바꾸지 마라. 코드 수정 금지.
+     스펙 .team/specs/x.md 의 인수 조건 기준으로 커밋 범위 abc1234..HEAD 를 검증하라. 개발자 리포트 .team/runs/x/dev-report.md.
+     보고서는 .team/runs/x/test-round-1.md 에 쓰고 첫 줄을 'VERDICT: PASS' | 'VERDICT: FAIL' | 'VERDICT: SPEC_ISSUE' 중 하나로 시작하라.
+     ```
+   - 다음 경우에는 Claude `qa` 서브에이전트(모델 sonnet)를 부른다: rescue 가 실패했다(플러그인·codex 없음, 빈 응답, 리포트 없음). 또는 프로세스·신호를 다루는 코드다(rescue 는 샌드박스 안이라 `ps` 조회와 저장소 밖 쓰기가 막혀 잘못된 FAIL 이 나온 적이 있다).
+   - 환경 제한이 의심되는 FAIL 은 샌드박스 밖에서 재현해 보고 판정한다.
    - `/codex:review`는 읽기 전용이라 리포트를 못 쓰므로 쓰지 않는다.
 5. 수정: `FAIL`이면 같은 `dev`에게(SendMessage 로 이어서, 끊겼으면 새로) Critical/Important 만 고치게 하고 4로 돌아간다. 재검증은 앞의 리포트 경로와 수정 커밋 범위를 준다. 같은 태스크에서 `FAIL`이 2회 쌓이면 새 `dev`를 `model: opus`로 부르고 브리프, 마지막 QA 보고서, 커밋 범위, `dev-report.md` 경로를 준다. 수정은 최대 3회, 넘으면 `MAX_ROUNDS`.
 6. 구현과 검증은 차례로 부른다. 같은 파일을 건드리는 서브에이전트를 동시에 띄우지 않는다. 병렬은 파일이 겹치지 않는 태스크만, 사용자에게 먼저 묻는다.

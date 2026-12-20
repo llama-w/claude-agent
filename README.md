@@ -7,7 +7,7 @@ Claude Code 에이전트 팀(팀장·개발자·QA), 볼트 사서와 코드 규
 - v1(태그 `v1`): llama-ja/py 에이전트 8개 + 스킬 11개. 단독 호출형.
 - v2: 팀 4역할 + 순환 스크립트 + 언어 무관 규약 1장과 스택별 대응표. (브랜치 `v2` = v2.4 마지막)
 - v3: 역할 이름 통일 `chief`·`dev`·`qa`·`librarian`. 역할 파일 이름 = `--agent` 이름 = 슬래시 명령 이름. (v3.2: `planner` 제거, 스펙은 팀장이 쓴다)
-- v4: herdr 와 순환 스크립트를 없앴다. 일의 크기(작은 일 / 보통)로 절차를 나누고 `/dev`·`/qa` 를 추가했다.
+- v4: herdr 와 순환 스크립트를 없앴다. 일의 크기(작은 일 / 보통)로 절차를 나누고 `/dev`·`/qa` 를 추가했다. (v4.1: codex 는 `codex-rescue` 플러그인으로만 부른다)
 
 ## 구조
 
@@ -82,7 +82,8 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-agent\setup.ps1
 1. `team/members.md` 「## 구성」 표의 한 줄만 고친다: `| 역할 | CLI | 모델 | effort | 비고 |`.
    - 예: QA 를 Claude 로 되돌리기 → `| qa | claude | sonnet | | |`.
 2. 기본값: 구현은 Claude(`dev` sonnet), 검증은 codex(`qa` `gpt-5.6-sol`/`low`).
-3. codex QA 는 codex 플러그인(`codex:codex-rescue`) → `codex exec` → Claude `qa` 순서로 부른다.
+3. codex QA 는 codex 플러그인(`codex:codex-rescue`)으로만 부른다. 실패하면 Claude `qa` 가 대신한다.
+4. 플러그인은 이 PC 의 `codex` 프로그램을 뒤에서 불러 쓴다. PC 마다 한 번 준비한다: codex 설치, `codex login`, Claude Code 에서 `/plugin marketplace add openai/codex-plugin-cc` 와 `/plugin install codex@openai-codex`. 일할 때 codex 를 직접 켤 필요는 없다.
 
 ## 볼트 연결 (사서)
 
