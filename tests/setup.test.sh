@@ -105,11 +105,11 @@ if [ "$rc" = 0 ] && [ -z "$miss" ] && [ -f "$TMP/h2/team/scripts/graph-update.sh
 if ! printf '%s' "$out" | grep -qi herdr; then pass "v4_no_herdr"; else bad "v4_no_herdr: $out"; fi
 
 H2="$TMP/h2b"; mkdir -p "$H2/team/scripts"
-for s in $OLD_SCRIPTS mine.sh; do echo "old $s" > "$H2/team/scripts/$s"; done
+for s in $OLD_SCRIPTS mine.sh dispatch.sh; do echo "old $s" > "$H2/team/scripts/$s"; done
 run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
 miss=""; for s in $OLD_SCRIPTS; do
   [ ! -e "$H2/team/scripts/$s" ] && [ "$(cat "$H2"/backup-team-*/team/scripts/"$s" 2>/dev/null)" = "old $s" ] || miss="$miss $s"; done
-if [ "$rc" = 0 ] && [ -z "$miss" ] && [ "$(cat "$H2/team/scripts/mine.sh")" = "old mine.sh" ]; then
+if [ "$rc" = 0 ] && [ -z "$miss" ] && [ "$(cat "$H2/team/scripts/mine.sh")" = "old mine.sh" ] && [ "$(cat "$H2/team/scripts/dispatch.sh" 2>/dev/null)" = "old dispatch.sh" ]; then
   pass "v4_old_scripts_backed_up"; else bad "v4_old_scripts_backed_up: rc=$rc [$miss] $out"; fi
 sleep 1; run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
 if [ "$rc" = 0 ] && [ "$(ls -d "$H2"/backup-team-* | wc -l | tr -d ' ')" = 1 ]; then pass "v4_rerun_no_backup"; else bad "v4_rerun_no_backup: rc=$rc"; fi

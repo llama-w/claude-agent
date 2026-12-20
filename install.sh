@@ -76,7 +76,7 @@ for s in $LEGACY_SKILLS; do
   run mkdir -p "$BAK/skills-legacy"; run mv "$d" "$BAK/skills-legacy/"; m=$((m+1))
 done
 # v4.0 에서 없앤 herdr·순환 스크립트 (팀장이 서브에이전트를 직접 부른다). 이름이 같은 것만 옮기고 다른 파일은 건드리지 않는다.
-LEGACY_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh spawn.sh dispatch.sh relayout.sh"
+LEGACY_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh spawn.sh"
 for s in $LEGACY_SCRIPTS; do
   f="$DEST/team/scripts/$s"; [ -f "$f" ] || continue
   run mkdir -p "$BAK/team/scripts"; run mv "$f" "$BAK/team/scripts/"; m=$((m+1))
