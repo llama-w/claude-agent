@@ -3,13 +3,13 @@
 # 사용: bash install.sh            (Git Bash / WSL / macOS / Linux)
 #       DRY_RUN=1 bash install.sh   (무엇을 할지만 출력)
 # 하는 일
-#   1) 필요 도구 확인 (claude, herdr, python, git, codex)
+#   1) 필요 도구 확인 (claude, python, git, codex)
 #   2) ~/.claude/agents/{chief,dev,qa,librarian}.md, ~/.claude/team/ 설치 (바뀌는 기존 파일만 백업,
 #      backup-team-* 는 최근 KEEP_BACKUPS(기본 5)개만 남김)
 #   2-1) skills/<분류>/<이름>/ → ~/.claude/skills/<이름>/ 설치 (분류 폴더는 저장소 정리용, 설치할 때는 펼친다)
 #   3) ~/.claude/CLAUDE.md 에 「AI 에이전트 팀 운영 방식」 블록 넣기/교체 (표시 줄 사이만 바꿈)
-#   4) herdr 가 있으면 Claude Code 연동(herdr integration install claude)
-# 못 하는 일: herdr·Claude Code 설치와 로그인, 프로젝트별 규칙(각 저장소 CLAUDE.md)
+#   예전 에이전트·스킬·스크립트는 백업 폴더로 옮긴다
+# 못 하는 일: Claude Code 설치와 로그인, 프로젝트별 규칙(각 저장소 CLAUDE.md)
 set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd)"
 DEST="${CLAUDE_HOME:-$HOME/.claude}"
@@ -26,9 +26,7 @@ ok() { echo "  ✔ $*"; }; warn() { echo "  ! $*"; }
 
 echo "1) 도구 확인"
 command -v claude >/dev/null && ok "claude" || warn "claude 없음 → https://docs.claude.com/claude-code 설치 후 로그인"
-H="${HERDR_BIN_PATH:-$(command -v herdr || true)}"
-[ -n "$H" ] && ok "herdr ($H)" || warn "herdr 없음 → Windows: powershell -ExecutionPolicy Bypass -c \"irm https://herdr.dev/install.ps1 | iex\" / macOS·Linux: curl -fsSL https://herdr.dev/install.sh | sh"
-{ command -v python3 || command -v python; } >/dev/null && ok "python" || warn "python 없음 (스크립트가 herdr JSON 을 python 으로 읽음)"
+{ command -v python3 || command -v python; } >/dev/null && ok "python" || warn "python 없음 (CLAUDE.md 팀 블록을 python 으로 고침)"
 command -v git >/dev/null && ok "git" || warn "git 없음"
 command -v codex >/dev/null && ok "codex" || warn "codex 없음 (members.md 에서 CLI 가 codex 인 역할, 기본 qa) → npm install -g @openai/codex 후 codex login"
 
@@ -77,7 +75,13 @@ for s in $LEGACY_SKILLS; do
   d="$DEST/skills/$s"; [ -d "$d" ] || continue
   run mkdir -p "$BAK/skills-legacy"; run mv "$d" "$BAK/skills-legacy/"; m=$((m+1))
 done
-[ "$m" -gt 0 ] && ok "예전 에이전트·스킬 ${m}개를 $BAK 로 옮김" || ok "예전 에이전트·스킬 없음"
+# v4.0 에서 없앤 herdr·순환 스크립트 (팀장이 서브에이전트를 직접 부른다). 이름이 같은 것만 옮기고 다른 파일은 건드리지 않는다.
+LEGACY_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh spawn.sh dispatch.sh relayout.sh"
+for s in $LEGACY_SCRIPTS; do
+  f="$DEST/team/scripts/$s"; [ -f "$f" ] || continue
+  run mkdir -p "$BAK/team/scripts"; run mv "$f" "$BAK/team/scripts/"; m=$((m+1))
+done
+[ "$m" -gt 0 ] && ok "예전 에이전트·스킬·스크립트 ${m}개를 $BAK 로 옮김" || ok "예전 에이전트·스킬·스크립트 없음"
 
 echo "3) ~/.claude/CLAUDE.md 팀 블록"
 CM="$DEST/CLAUDE.md"; B="<!-- agent-team:start -->"; E="<!-- agent-team:end -->"
@@ -110,13 +114,10 @@ if [ "$nb" -gt "$KEEP" ]; then
   ok "오래된 백업 $((nb-KEEP))개 정리 (최근 ${KEEP}개 남김)"
 fi
 
-echo "4) herdr ↔ Claude Code 연동"
-if [ -n "$H" ]; then run "$H" integration install claude && ok "integration 설치" || warn "integration 실패 — 수동: herdr integration install claude"; else warn "herdr 설치 후 다시 실행"; fi
-
 cat <<'TXT'
 
 완료. 다음 순서로 시작:
-  1) 프로젝트 폴더에서 herdr 실행 → 첫 패널에서 claude (팀장, /model opus)
-  2) 팀장에게: bash ~/.claude/team/scripts/spawn.sh   (개발자·QA 패널 생성)
+  1) 프로젝트 폴더에서 claude --agent chief (또는 claude 를 열고 /chief)
+  2) 팀장에게 요청한다. 팀원만 부를 때는 /dev, /qa
   3) 프로젝트 규칙(지정 문서, 커밋·push 규칙 등)은 그 저장소 CLAUDE.md 에 적는다
 TXT

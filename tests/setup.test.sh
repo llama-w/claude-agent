@@ -94,32 +94,33 @@ run_setup "$K" "$TMP/bin-py" "$TMP/hchk" --no-pull
 if [ "$rc" != 0 ] && [ ! -e "$TMP/hchk" ] && printf '%s' "$out" | grep -q 'broken.sh:2:'; then
   pass "check_scripts_fail_stops"; else bad "check_scripts_fail_stops: rc=$rc $out"; fi
 
-# ---------- AC2 (잠금 파일) ----------
-# 잠금 폴더 = $CLAUDE_HOME/team/run. 살아 있는 PID → 멈춤, 죽은 PID → 지우고 계속, 폴더 없음 → 계속.
+# ---------- v4.0: 지운 스크립트 정리, 새 스킬 ----------
+OLD_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh spawn.sh"
 K="$TMP/k2"; newkit "$K"
-sleep 300 & LIVE=$!
-sleep 0 & DEAD=$!; wait "$DEAD" 2>/dev/null || true
-H2="$TMP/h2"; mkdir -p "$H2/team/run"; echo "$LIVE" > "$H2/team/run/cycle-proj.$LIVE.pid"
+run_setup "$K" "$TMP/bin-py" "$TMP/h2" --no-pull
+miss=""; for s in $OLD_SCRIPTS; do [ ! -e "$TMP/h2/team/scripts/$s" ] || miss="$miss $s"; done
+if [ "$rc" = 0 ] && [ -z "$miss" ] && [ -f "$TMP/h2/team/scripts/graph-update.sh" ] \
+   && cmp -s "$K/skills/team/dev/SKILL.md" "$TMP/h2/skills/dev/SKILL.md" && cmp -s "$K/skills/team/qa/SKILL.md" "$TMP/h2/skills/qa/SKILL.md"; then
+  pass "v4_fresh_install"; else bad "v4_fresh_install: rc=$rc old=[$miss] $out"; fi
+if ! printf '%s' "$out" | grep -qi herdr; then pass "v4_no_herdr"; else bad "v4_no_herdr: $out"; fi
+
+H2="$TMP/h2b"; mkdir -p "$H2/team/scripts"
+for s in $OLD_SCRIPTS mine.sh; do echo "old $s" > "$H2/team/scripts/$s"; done
 run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
-if [ "$rc" != 0 ] && [ ! -e "$H2/agents" ] && [ -f "$H2/team/run/cycle-proj.$LIVE.pid" ] && printf '%s' "$out" | grep -q "cycle-proj.$LIVE.pid"; then
-  pass "ac2_live_lock_stops"; else bad "ac2_live_lock_stops: rc=$rc $out"; fi
-H2="$TMP/h2b"; mkdir -p "$H2/team/run"; echo "$DEAD" > "$H2/team/run/ask-proj.$DEAD.pid"
-run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
-if [ "$rc" = 0 ] && [ -f "$H2/agents/chief.md" ] && [ ! -e "$H2/team/run/ask-proj.$DEAD.pid" ]; then
-  pass "ac2_dead_lock_removed_continues"; else bad "ac2_dead_lock_removed_continues: rc=$rc $out"; fi
-run_setup "$K" "$TMP/bin-py" "$TMP/h2c" --no-pull
-if [ "$rc" = 0 ] && [ -f "$TMP/h2c/agents/chief.md" ]; then pass "ac2_no_lock_dir_continues"; else bad "ac2_no_lock_dir_continues: rc=$rc $out"; fi
-# ps 명령줄 파싱은 쓰지 않는다: 이름만 cycle.sh 인 프로세스 목록은 영향 없음
-if ! grep -qE 'SETUP_PROC_LIST|running_team_scripts|ps -axo' "$ROOT/setup.sh"; then pass "ac2_no_ps_parsing"; else bad "ac2_no_ps_parsing"; fi
-kill "$LIVE" 2>/dev/null || true; wait "$LIVE" 2>/dev/null || true
+miss=""; for s in $OLD_SCRIPTS; do
+  [ ! -e "$H2/team/scripts/$s" ] && [ "$(cat "$H2"/backup-team-*/team/scripts/"$s" 2>/dev/null)" = "old $s" ] || miss="$miss $s"; done
+if [ "$rc" = 0 ] && [ -z "$miss" ] && [ "$(cat "$H2/team/scripts/mine.sh")" = "old mine.sh" ]; then
+  pass "v4_old_scripts_backed_up"; else bad "v4_old_scripts_backed_up: rc=$rc [$miss] $out"; fi
+sleep 1; run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
+if [ "$rc" = 0 ] && [ "$(ls -d "$H2"/backup-team-* | wc -l | tr -d ' ')" = 1 ]; then pass "v4_rerun_no_backup"; else bad "v4_rerun_no_backup: rc=$rc"; fi
 
 # ---------- AC3 ----------
 K="$TMP/k3"; newkit "$K"; rm -f "$TMP/calls.log"
 mkbin "$TMP/bin3" $BASE_TOOLS git; ln -sf "$TMP/brew-ok/brew" "$TMP/bin3/brew"
 run_setup "$K" "$TMP/bin3" "$TMP/h3" --dry-run
-# setup.sh 5) 절에 도구마다 안내 한 줄 (install.sh 의 1) 안내와 섞이지 않게 5) 절만 본다)
-tools_sect() { printf '%s\n' "$out" | sed -n '/^5) 도구 확인/,/^6) /p'; }
-miss=""; for t in python claude herdr codex; do tools_sect | grep -qE "^  (\[dry\] |! )$t 없음 → " || miss="$miss $t"; done
+# setup.sh 4) 절에 도구마다 안내 한 줄 (install.sh 의 1) 안내와 섞이지 않게 4) 절만 본다)
+tools_sect() { printf '%s\n' "$out" | sed -n '/^4) 도구 확인/,/^5) /p'; }
+miss=""; for t in python claude codex; do tools_sect | grep -qE "^  (\[dry\] |! )$t 없음 → " || miss="$miss $t"; done
 if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ ! -e "$TMP/h3" ] && [ -z "$miss" ] && printf '%s' "$out" | grep -q 'brew install'; then
   pass "ac3_dry_run_guidance_only"; else bad "ac3_dry_run_guidance_only: rc=$rc miss=[$miss] calls=[$(calls)] $out"; fi
 
@@ -147,7 +148,7 @@ if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ -f "$TMP/h3e/agents/chief.md" ] && pr
 # git 없음: 저장소 확인 전에 도구 확인으로 간다 (dry-run 안내, --yes 설치 시도, 수단 없으면 안내 후 멈춤)
 mkbin "$TMP/bin-nogit" $BASE_TOOLS python3; ln -sf "$TMP/brew-ok/brew" "$TMP/bin-nogit/brew"; rm -f "$TMP/calls.log"
 run_setup "$K" "$TMP/bin-nogit" "$TMP/hg1" --dry-run
-miss=""; for t in git claude herdr codex; do tools_sect | grep -qE "^  (\[dry\] |! )$t 없음 → " || miss="$miss $t"; done
+miss=""; for t in git claude codex; do tools_sect | grep -qE "^  (\[dry\] |! )$t 없음 → " || miss="$miss $t"; done
 if [ "$rc" = 0 ] && [ -z "$(calls)" ] && [ ! -e "$TMP/hg1" ] && [ -z "$miss" ] && tools_sect | grep -q 'brew install git'; then
   pass "no_git_dry_run_guidance"; else bad "no_git_dry_run_guidance: rc=$rc miss=[$miss] calls=[$(calls)] $out"; fi
 rm -f "$TMP/calls.log"

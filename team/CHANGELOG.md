@@ -1,5 +1,10 @@
 # 팀 구성 변경 기록
 
+## 2026-12-20 v4.0 터미널 하나로 일하는 구조, herdr·순환 스크립트 제거
+- 이유 (사용자 결정 S1~S5): 사용자는 터미널 하나에서 팀장하고만 이야기한다. `run-cycle.sh` 는 팀원을 매번 새 프로세스로 불러 수정 회차의 맥락이 끊기고 중간 개입이 어려웠다. 파일 몇 개를 지우는 일에도 QA 3회, 약 13분이 걸렸다.
+- 변경: 팀장이 같은 세션에서 서브에이전트를 부르는 것을 유일한 방법으로 한다. 일의 크기를 작은 일(QA 생략, 팀장 확인)과 보통(스펙 승인, QA 검증)으로 나눈다. `/dev`·`/qa` 스킬을 추가한다. `_herdr.sh`·`_lock.sh`·`_members.sh`·`ask.sh`·`cycle.sh`·`memo.sh`·`run-cycle.sh`·`spawn.sh` 와 그 테스트를 지운다. `install.sh` 는 설치본에 남은 것을 백업 폴더로 옮긴다. `setup.sh` 의 herdr 확인과 잠금 검사를 없앤다. `members.md` 는 탭 열과 변형 행(`dev-claude`, `qa-claude`, `-b`)을 뺀다. 볼트 작업은 `memo.sh` 대신 `librarian` 서브에이전트에게 맡긴다.
+- 되돌리기: 지운 스크립트는 git 기록(`a64cba1`)에 있다.
+
 ## 2026-12-15 쓰지 않는 파일 제거 (dispatch.sh, relayout.sh, __pycache__)
 - 이유 (사용자 승인): `dispatch.sh`·`relayout.sh` 는 herdr 전용이고 호출하는 스크립트·역할 파일이 없다. `team/scripts/__pycache__` 는 빌드 산출물인데 git 이 추적하고 있었다.
 - 변경: 두 스크립트와 `__pycache__` 를 지우고 README 스크립트 목록에서 뺐다. `.gitignore` 에 `__pycache__/`, `*.pyc` 를 추가했다. 아래 과거 기록은 그대로 둔다.

@@ -4,7 +4,7 @@
 #   --no-pull  git pull 을 건너뛴다 (커밋 안 된 변경이 있어도 계속)
 #   --yes      없는 도구를 묻지 않고 설치한다 (기본은 묻고, 답이 없으면 N)
 #   --dry-run  pull·설치·도구 설치를 하지 않고 할 일만 출력 (= DRY_RUN=1)
-# 하는 일: 저장소 pull → 스크립트 검사 → 실행 중인 cycle.sh/ask.sh 확인 (잠금 파일) → 도구 확인(git, python, claude, herdr, codex)
+# 하는 일: 저장소 pull → 스크립트 검사 → 도구 확인(git, python, claude, codex)
 #          → install.sh → 로그인 상태 → 요약 표
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -21,14 +21,13 @@ for a in "$@"; do
 done
 ok() { echo "  ✔ $*"; }; warn() { echo "  ! $*"; }; die() { echo "  ✖ $*" >&2; exit 1; }
 
-# 도구 확인 (5 단계). git 이 없으면 저장소 확인 전에 먼저 돈다.
+# 도구 확인 (4 단계). git 이 없으면 저장소 확인 전에 먼저 돈다.
 OS="$(uname -s)"
 PM=""; command -v brew >/dev/null 2>&1 && PM=brew
 [ -z "$PM" ] && { command -v winget >/dev/null 2>&1 || command -v winget.exe >/dev/null 2>&1; } && PM=winget
 has() {
   case "$1" in
     python) command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1 ;;
-    herdr) [ -n "${HERDR_BIN_PATH:-}" ] && [ -x "$HERDR_BIN_PATH" ] || command -v herdr >/dev/null 2>&1 ;;
     *) command -v "$1" >/dev/null 2>&1 ;;
   esac
 }
@@ -49,12 +48,10 @@ guide() {  # 직접 설치 안내
     git) echo "https://git-scm.com/downloads" ;;
     python) echo "https://www.python.org/downloads/" ;;
     claude) echo "https://docs.claude.com/claude-code (curl -fsSL https://claude.ai/install.sh | bash)" ;;
-    herdr) case "$OS" in MINGW*|MSYS*|CYGWIN*) echo "powershell -ExecutionPolicy Bypass -c \"irm https://herdr.dev/install.ps1 | iex\"" ;;
-                         *) echo "curl -fsSL https://herdr.dev/install.sh | sh" ;; esac ;;
     codex) echo "npm install -g @openai/codex" ;;
   esac
 }
-TOOLS="git python claude herdr codex"
+TOOLS="git python claude codex"
 check_tool() {  # check_tool <도구> : 있으면 ✔, 없으면 설치 명령을 묻거나(--yes 면 설치) 안내
   local t="$1" cmd ans
   if has "$t"; then ok "$t"; return; fi
@@ -76,7 +73,7 @@ check_tool() {  # check_tool <도구> : 있으면 ✔, 없으면 설치 명령�
 }
 
 # 1) 저장소. git 이 없으면 git 만 먼저 확인(설치 안내·설치)하고, 그래도 없으면 멈춘다 (dry-run 은 저장소 단계만 건너뜀).
-#    다른 도구는 저장소 확인·사전 검사(2~4)를 통과한 뒤 5) 에서 본다.
+#    다른 도구는 저장소 확인·사전 검사(2~3)를 통과한 뒤 4) 에서 본다.
 cd "$ROOT"
 echo "1) 저장소 $ROOT"
 NO_GIT=""
@@ -117,30 +114,20 @@ bash "$ROOT/team/scripts/check-scripts.sh" "$ROOT/team/scripts" "$ROOT/setup.sh"
   || die "스크립트 검사 실패 → \$변수 뒤 한글은 \${변수} 로 고친 뒤 다시 실행"
 ok "통과"
 
-# 4) 실행 중 검사: cycle.sh/ask.sh 가 남긴 잠금 파일(살아 있는 PID)이 있으면 덮어쓰지 않는다
-echo "4) 실행 중인 팀 스크립트 확인"
-. "$ROOT/team/scripts/_lock.sh"
-running="$(lock_alive)"
-if [ -n "$running" ]; then
-  printf '    %s\n' "$running" >&2
-  die "cycle.sh / ask.sh 가 실행 중이라 설치하지 않았다 (설치본을 덮어쓰지 않기 위해). 끝난 뒤 다시 실행한다."
-fi
-ok "없음"
-
-# 5) 도구
-echo "5) 도구 확인"
+# 4) 도구
+echo "4) 도구 확인"
 for t in $TOOLS; do check_tool "$t"; done
 
-# 6) install.sh
-echo "6) 팀 파일 설치 (install.sh)"
+# 5) install.sh
+echo "5) 팀 파일 설치 (install.sh)"
 set +e
 if [ -n "$DRY" ]; then DRY_RUN=1 SKIP_CHECK=1 bash "$ROOT/install.sh"; else SKIP_CHECK=1 bash "$ROOT/install.sh"; fi
 irc=$?
 set -e
 if [ "$irc" = 0 ]; then INSTALL="✅"; [ -n "$DRY" ] && INSTALL="✅ (dry-run)"; else INSTALL="❌ (exit $irc)"; fi
 
-# 7) 로그인 상태
-echo "7) 로그인 상태"
+# 6) 로그인 상태
+echo "6) 로그인 상태"
 LOGIN_CLAUDE="-"; LOGIN_CODEX="-"
 if has claude; then
   chelp="$(claude --help 2>/dev/null || true)"
@@ -154,7 +141,7 @@ if has codex; then
   else LOGIN_CODEX="❌"; warn "codex 로그인 안 됨 → codex login"; fi
 fi
 
-# 8) 요약
+# 7) 요약
 echo
 echo "요약"
 echo "  | 항목 | 상태 |"
