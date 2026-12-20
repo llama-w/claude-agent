@@ -43,7 +43,7 @@ newkit() {  # newkit <폴더> : origin 을 clone
   rm -rf "$1"; G clone -q "$TMP/origin.git" "$1"
 }
 upstream_commit() {  # origin 에 커밋 하나 추가
-  echo "x$RANDOM" >> "$SRC/team/members.md"; G -C "$SRC" commit -qam up; G -C "$SRC" push -q origin HEAD:main
+  echo "x$RANDOM" >> "$SRC/team/CHANGELOG.md"; G -C "$SRC" commit -qam up; G -C "$SRC" push -q origin HEAD:main
 }
 # run_setup <kit> <bin> <home> [옵션...] : stdin 없음
 run_setup() {
@@ -58,7 +58,7 @@ mkdir -p "$TMP/userhome"
 
 # ---------- AC1 ----------
 K="$TMP/k1"; newkit "$K"; upstream_commit
-echo dirty >> "$K/team/members.md"; h0="$(head_of "$K")"
+echo dirty >> "$K/team/CHANGELOG.md"; h0="$(head_of "$K")"
 run_setup "$K" "$TMP/bin-py" "$TMP/h1"
 if [ "$rc" != 0 ] && [ "$(head_of "$K")" = "$h0" ] && [ ! -e "$TMP/h1" ] && printf '%s' "$out" | grep -q -- '--no-pull'; then
   pass "ac1_dirty_stops"; else bad "ac1_dirty_stops: rc=$rc $out"; fi
@@ -99,8 +99,7 @@ OLD_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh
 K="$TMP/k2"; newkit "$K"
 run_setup "$K" "$TMP/bin-py" "$TMP/h2" --no-pull
 miss=""; for s in $OLD_SCRIPTS; do [ ! -e "$TMP/h2/team/scripts/$s" ] || miss="$miss $s"; done
-if [ "$rc" = 0 ] && [ -z "$miss" ] && [ -f "$TMP/h2/team/scripts/graph-update.sh" ] \
-   && cmp -s "$K/skills/team/dev/SKILL.md" "$TMP/h2/skills/dev/SKILL.md" && cmp -s "$K/skills/team/qa/SKILL.md" "$TMP/h2/skills/qa/SKILL.md"; then
+if [ "$rc" = 0 ] && [ -z "$miss" ] && cmp -s "$K/skills/team/chief/SKILL.md" "$TMP/h2/skills/chief/SKILL.md"; then
   pass "v4_fresh_install"; else bad "v4_fresh_install: rc=$rc old=[$miss] $out"; fi
 if ! printf '%s' "$out" | grep -qi herdr; then pass "v4_no_herdr"; else bad "v4_no_herdr: $out"; fi
 
@@ -113,6 +112,35 @@ if [ "$rc" = 0 ] && [ -z "$miss" ] && [ "$(cat "$H2/team/scripts/mine.sh")" = "o
   pass "v4_old_scripts_backed_up"; else bad "v4_old_scripts_backed_up: rc=$rc [$miss] $out"; fi
 sleep 1; run_setup "$K" "$TMP/bin-py" "$H2" --no-pull
 if [ "$rc" = 0 ] && [ "$(ls -d "$H2"/backup-team-* | wc -l | tr -d ' ')" = 1 ]; then pass "v4_rerun_no_backup"; else bad "v4_rerun_no_backup: rc=$rc"; fi
+
+
+# ---------- v5.0 AC1: 빈 설치 폴더 ----------
+K="$TMP/k5"; newkit "$K"
+run_setup "$K" "$TMP/bin-py" "$TMP/h5" --no-pull
+H="$TMP/h5"
+a="$(cd "$H/agents" && ls | tr '\n' ' ')"; sk="$(cd "$H/skills" && ls | tr '\n' ' ')"
+tm="$(cd "$H/team" && find . -type f | sort | tr '\n' ' ')"
+if [ "$rc" = 0 ] && [ "$a" = "chief.md librarian.md qa.md " ] \
+   && [ "$sk" = "chief coding-conventions conventions-fastapi conventions-nestjs conventions-spring " ] \
+   && [ "$tm" = "./CHANGELOG.md ./scripts/check-scripts.sh " ]; then
+  pass "v5_ac1_fresh_layout"; else bad "v5_ac1_fresh_layout: rc=$rc agents=[$a] skills=[$sk] team=[$tm]"; fi
+
+# ---------- v5.0 AC2: v4.1 설치본 정리 ----------
+H="$TMP/h5b"; mkdir -p "$H/agents" "$H/skills/dev" "$H/skills/qa" "$H/team/scripts"
+echo "old dev" > "$H/agents/dev.md"; echo "old sdev" > "$H/skills/dev/SKILL.md"; echo "old sqa" > "$H/skills/qa/SKILL.md"
+echo "old members" > "$H/team/members.md"; echo "old gu.sh" > "$H/team/scripts/graph-update.sh"
+echo "old gu.py" > "$H/team/scripts/graph_update.py"; echo "mine" > "$H/team/scripts/mine.sh"
+run_setup "$K" "$TMP/bin-py" "$H" --no-pull
+B="$(ls -d "$H"/backup-team-* 2>/dev/null | head -1)"
+gone=1; for p in agents/dev.md skills/dev skills/qa team/members.md team/scripts/graph-update.sh team/scripts/graph_update.py; do [ ! -e "$H/$p" ] || gone=0; done
+moved=0
+[ "$(cat "$B/agents/dev.md" 2>/dev/null)" = "old dev" ] && [ "$(cat "$B"/skills*/dev/SKILL.md 2>/dev/null)" = "old sdev" ] \
+ && [ "$(cat "$B"/skills*/qa/SKILL.md 2>/dev/null)" = "old sqa" ] && [ "$(cat "$B/team/members.md" 2>/dev/null)" = "old members" ] \
+ && [ "$(cat "$B/team/scripts/graph-update.sh" 2>/dev/null)" = "old gu.sh" ] && [ "$(cat "$B/team/scripts/graph_update.py" 2>/dev/null)" = "old gu.py" ] && moved=1
+if [ "$rc" = 0 ] && [ "$gone" = 1 ] && [ "$moved" = 1 ] && [ "$(cat "$H/team/scripts/mine.sh")" = "mine" ]; then
+  pass "v5_ac2_v41_cleanup"; else bad "v5_ac2_v41_cleanup: rc=$rc gone=$gone moved=$moved $out"; fi
+sleep 1; run_setup "$K" "$TMP/bin-py" "$H" --no-pull
+if [ "$rc" = 0 ] && [ "$(ls -d "$H"/backup-team-* | wc -l | tr -d ' ')" = 1 ]; then pass "v5_ac2_rerun_no_backup"; else bad "v5_ac2_rerun_no_backup: rc=$rc"; fi
 
 # ---------- AC3 ----------
 K="$TMP/k3"; newkit "$K"; rm -f "$TMP/calls.log"

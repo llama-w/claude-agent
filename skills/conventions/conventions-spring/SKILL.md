@@ -22,7 +22,7 @@ description: Java / Spring Boot (MyBatis 중심, 일부 JPA) 저장소에서 공
 | API 문서 | `{Domain}Docs` 인터페이스에 `@Tag`, `@Operation`, `@ApiResponse`. Controller는 `implements {Domain}Docs` + `@Override`만 |
 | 필드 문서 | DTO 필드마다 `@Schema(description, example)`, 코드값은 `allowableValues` |
 | 트랜잭션 | Service 메서드에 `@Transactional`. 조회는 `readOnly = true` |
-| SQL | MyBatis XML, `#{}`만 쓴다 (`${}` 금지). 동적 조건은 `<where>`, `<set>`, `<if>` |
+| SQL | MyBatis XML, 값에는 `#{}`만 쓴다. `${}`는 스키마·테이블·컬럼 같은 식별자에만, 코드의 허용 목록으로 검증한 값일 때만 쓴다. 동적 조건은 `<where>`, `<set>`, `<if>` |
 | 페이징 | `COUNT` 쿼리와 `SELECT` 쿼리의 조건을 같게 둔다 |
 | 테스트 | JUnit 5 + Mockito(BDDMockito `given`/`then`) + AssertJ. Rules·Service 단위 테스트 우선, Mapper는 필요할 때 `@MybatisTest` |
 
@@ -33,12 +33,14 @@ description: Java / Spring Boot (MyBatis 중심, 일부 JPA) 저장소에서 공
 └── api/{domain}/
     ├── docs/{Domain}Docs
     ├── controller/{Domain}Controller,  controller/dto/request|response/
-    ├── service/{Domain}Service,  {Domain}Rules
+    ├── service/{Domain}Service,  {Domain}Rules   (아래 「이름」의 Service 규칙)
     ├── mapper/{Domain}Mapper (+ resources/mapper/{domain}/{Domain}Mapper.xml)
     └── exception/
 ```
 
 ## 이름
+- Service: 인터페이스 + `impl/{Domain}ServiceImpl` 구조를 쓰는 모듈에서는 그 구조를 따른다. 새 모듈은 구현체가 하나면 `{Domain}Service` 클래스 하나로 둔다.
+- DTO·VO 이름(`ReqDto`/`RequestDto`, `Vo`/`VO`)은 그 모듈의 기존 이름을 따른다.
 - 필드는 camelCase. DB 컬럼 `lyr_nm` → `lyrNm` (행안부 표준 약어).
 - 감사 필드(기존에 없을 때 기본값): `rgtrId`, `regDt`, `mdfrId`, `mdfcnDt`, `delYn('Y'/'N')`.
 - Mapper 메서드: `select{Domain}List`, `select{Domain}`, `insert{Domain}`, `update{Domain}`, `delete{Domain}`(소프트 삭제).
@@ -46,7 +48,7 @@ description: Java / Spring Boot (MyBatis 중심, 일부 JPA) 저장소에서 공
 ## 하지 말 것
 - Controller에 비즈니스 로직, Controller에 Swagger 어노테이션 중복.
 - VO·Entity를 응답으로 그대로 반환.
-- 문자열 결합으로 SQL 만들기, `${}`.
+- 문자열 결합으로 SQL 만들기. 값에 `${}` 쓰기 (식별자는 허용 목록으로 검증했을 때만 가능).
 - Controller에서 try-catch로 에러 응답 만들기.
 
 ## 참고 자료 (필요할 때만 읽는다)

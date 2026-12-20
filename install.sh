@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# AI 에이전트 팀(팀장·개발자·QA) 한 번에 설치.
+# AI 에이전트 팀(팀장·QA·사서) 한 번에 설치.
 # 사용: bash install.sh            (Git Bash / WSL / macOS / Linux)
 #       DRY_RUN=1 bash install.sh   (무엇을 할지만 출력)
 # 하는 일
 #   1) 필요 도구 확인 (claude, python, git, codex)
-#   2) ~/.claude/agents/{chief,dev,qa,librarian}.md, ~/.claude/team/ 설치 (바뀌는 기존 파일만 백업,
+#   2) ~/.claude/agents/{chief,qa,librarian}.md, ~/.claude/team/ 설치 (바뀌는 기존 파일만 백업,
 #      backup-team-* 는 최근 KEEP_BACKUPS(기본 5)개만 남김)
 #   2-1) skills/<분류>/<이름>/ → ~/.claude/skills/<이름>/ 설치 (분류 폴더는 저장소 정리용, 설치할 때는 펼친다)
 #   3) ~/.claude/CLAUDE.md 에 「AI 에이전트 팀 운영 방식」 블록 넣기/교체 (표시 줄 사이만 바꿈)
@@ -28,7 +28,7 @@ echo "1) 도구 확인"
 command -v claude >/dev/null && ok "claude" || warn "claude 없음 → https://docs.claude.com/claude-code 설치 후 로그인"
 { command -v python3 || command -v python; } >/dev/null && ok "python" || warn "python 없음 (CLAUDE.md 팀 블록을 python 으로 고침)"
 command -v git >/dev/null && ok "git" || warn "git 없음"
-command -v codex >/dev/null && ok "codex" || warn "codex 없음 (members.md 에서 CLI 가 codex 인 역할, 기본 qa) → npm install -g @openai/codex 후 codex login"
+command -v codex >/dev/null && ok "codex" || warn "codex 없음 (QA 를 codex 로 돌릴 때 필요) → npm install -g @openai/codex 후 codex login"
 
 cd "$KIT"
 # 스크립트 회귀 검사 ($변수 뒤 한글). 실패하면 아무것도 설치하지 않는다. SKIP_CHECK=1 이면 건너뜀.
@@ -44,13 +44,13 @@ if [ -z "$PY" ]; then
 fi
 echo "2) 팀 파일 설치 → $DEST (기존 것은 $BAK 로 백업)"
 run mkdir -p "$DEST/agents" "$DEST/team/scripts"
-for f in agents/chief.md agents/dev.md agents/qa.md agents/librarian.md team/members.md team/CHANGELOG.md team/scripts/*.sh team/scripts/*.py; do
+for f in agents/chief.md agents/qa.md agents/librarian.md team/CHANGELOG.md team/scripts/*.sh; do
   rel="${f#$KIT/}"; src="$KIT/$rel"; dst="$DEST/$rel"
   if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then run mkdir -p "$BAK/$(dirname "$rel")"; run cp "$dst" "$BAK/$rel"; fi
   run cp "$src" "$dst"
 done
 run chmod +x "$DEST/team/scripts/"*.sh
-ok "agents 4개, team/members.md, team/scripts"
+ok "agents 3개, team/scripts"
 
 if [ -d "$KIT/skills" ]; then
   n=0
@@ -63,9 +63,9 @@ if [ -d "$KIT/skills" ]; then
   ok "skills ${n}개"
 fi
 
-# 예전 에이전트·스킬 정리: v1(llama-*)과 v1 스킬은 규약 스킬의 references/ 로 들어갔고, v2 이름(lead/developer/tester)은 v3.0 에서 바뀌었고, planner 는 v3.2 에서 없앴다(팀장이 스펙을 쓴다). 남아 있으면 따로 자동 호출되어 규약과 부딪치므로 백업 후 지운다.
-LEGACY_AGENTS="planner lead developer tester llama-ja-designer llama-ja-dev llama-ja-qa llama-ja-reviewer llama-py-designer llama-py-dev llama-py-qa llama-py-reviewer"
-LEGACY_SKILLS="api-design db-design error-handling layered-architecture controller-pattern dto-conversion repository-pattern python-fastapi-router python-pydantic-schema python-sqlalchemy-async python-exception-handling"
+# 예전 에이전트·스킬 정리: v1(llama-*)과 v1 스킬은 규약 스킬의 references/ 로 들어갔고, v2 이름(lead/developer/tester)은 v3.0 에서 바뀌었고, planner 는 v3.2 에서, dev 와 /dev·/qa 스킬은 v5.0 에서 없앴다. 남아 있으면 따로 자동 호출되어 규약과 부딪치므로 백업 후 지운다.
+LEGACY_AGENTS="dev planner lead developer tester llama-ja-designer llama-ja-dev llama-ja-qa llama-ja-reviewer llama-py-designer llama-py-dev llama-py-qa llama-py-reviewer"
+LEGACY_SKILLS="dev qa api-design db-design error-handling layered-architecture controller-pattern dto-conversion repository-pattern python-fastapi-router python-pydantic-schema python-sqlalchemy-async python-exception-handling"
 m=0
 for a in $LEGACY_AGENTS; do
   f="$DEST/agents/$a.md"; [ -f "$f" ] || continue
@@ -76,11 +76,14 @@ for s in $LEGACY_SKILLS; do
   run mkdir -p "$BAK/skills-legacy"; run mv "$d" "$BAK/skills-legacy/"; m=$((m+1))
 done
 # v4.0 에서 없앤 herdr·순환 스크립트 (팀장이 서브에이전트를 직접 부른다). 이름이 같은 것만 옮기고 다른 파일은 건드리지 않는다.
-LEGACY_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh spawn.sh"
+LEGACY_SCRIPTS="_herdr.sh _lock.sh _members.sh ask.sh cycle.sh memo.sh run-cycle.sh spawn.sh graph-update.sh graph_update.py"
 for s in $LEGACY_SCRIPTS; do
   f="$DEST/team/scripts/$s"; [ -f "$f" ] || continue
   run mkdir -p "$BAK/team/scripts"; run mv "$f" "$BAK/team/scripts/"; m=$((m+1))
 done
+# v5.0 에서 없앤 팀 표 (superpowers 를 쓴다)
+f="$DEST/team/members.md"
+if [ -f "$f" ]; then run mkdir -p "$BAK/team"; run mv "$f" "$BAK/team/"; m=$((m+1)); fi
 [ "$m" -gt 0 ] && ok "예전 에이전트·스킬·스크립트 ${m}개를 $BAK 로 옮김" || ok "예전 에이전트·스킬·스크립트 없음"
 
 echo "3) ~/.claude/CLAUDE.md 팀 블록"
@@ -118,6 +121,6 @@ cat <<'TXT'
 
 완료. 다음 순서로 시작:
   1) 프로젝트 폴더에서 claude --agent chief (또는 claude 를 열고 /chief)
-  2) 팀장에게 요청한다. 팀원만 부를 때는 /dev, /qa
+  2) 팀장에게 요청한다. 절차 스킬은 superpowers 플러그인이 맡는다 (README 「PC 마다 할 준비」)
   3) 프로젝트 규칙(지정 문서, 커밋·push 규칙 등)은 그 저장소 CLAUDE.md 에 적는다
 TXT
