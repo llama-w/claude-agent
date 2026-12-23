@@ -14,12 +14,16 @@ bad() { echo "  FAIL $*"; fail=1; }
 SYS_PATH="$PATH"
 # mkbin <폴더> <도구...> : 지금 PATH 에서 찾은 도구만 링크한 bin 폴더
 # Git Bash 의 ln -s 는 파일을 복사하고, 복사한 exe 는 옆에 DLL 이 없어 실행되지 않는다. 그래서 원본을 부르는 스크립트를 둔다.
+# git 은 pull 때 PATH 의 sh 를 직접 실행하는데 스크립트로 된 sh 는 실행하지 못한다. git 에만 원래 PATH 를 준다.
 mkbin() {
-  local d="$1" t p; shift; mkdir -p "$d"
+  local d="$1" t p pre; shift; mkdir -p "$d"
   for t in "$@"; do
     p="$(PATH="$SYS_PATH" command -v "$t" || true)"; [ -n "$p" ] || continue
     case "$(uname -s)" in
-      MINGW*|MSYS*) case "$p" in /*) printf '#!/bin/sh\nexec "%s" "$@"\n' "$p" > "$d/$t"; chmod +x "$d/$t" ;; esac ;;
+      MINGW*|MSYS*)
+        case "$p" in /*) ;; *) continue ;; esac   # 셸 내장 명령은 파일이 없다
+        pre=""; [ "$t" != git ] || pre="PATH='$SYS_PATH' "
+        printf '#!/bin/sh\n%sexec "%s" "$@"\n' "$pre" "$p" > "$d/$t"; chmod +x "$d/$t" ;;
       *) ln -sf "$p" "$d/$t" ;;
     esac
   done
@@ -41,7 +45,7 @@ calls() { cat "$TMP/calls.log" 2>/dev/null || true; }
 # 임시 origin + 작업 clone (저장소 파일 복사본)
 G() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@"; }
 SRC="$TMP/src"; mkdir -p "$SRC"
-( cd "$ROOT" && cp -R agents team skills install.sh setup.sh claude-md-team-block.md "$SRC/" )
+( cd "$ROOT" && cp -R .gitattributes agents team skills install.sh setup.sh claude-md-team-block.md "$SRC/" )
 find "$SRC" -name __pycache__ -type d -prune -exec rm -rf {} +
 G init -q "$SRC"; G -C "$SRC" add -A; G -C "$SRC" commit -qm init
 G clone -q --bare "$SRC" "$TMP/origin.git"

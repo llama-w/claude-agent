@@ -70,6 +70,7 @@ setup.sh, setup.ps1       업데이트 + 도구 확인 + 설치
 install.sh                파일만 설치
 export.sh                 이 PC 의 설정을 저장소로 되담기
 tests/                    설치 스크립트 테스트
+.github/workflows/test.yml  푸시마다 Linux·macOS·Windows 에서 테스트
 ```
 
 ## 무엇을 어디서 고치나
@@ -83,7 +84,7 @@ tests/                    설치 스크립트 테스트
 | 한 프로젝트만의 규칙 | 그 저장소의 `CLAUDE.md` |
 
 1. 이 저장소에서 고치고 이유를 `team/CHANGELOG.md`에 적는다.
-2. `bash tests/setup.test.sh`와 `bash tests/check-scripts.test.sh`를 실행한다.
+2. `bash tests/setup.test.sh`와 `bash tests/check-scripts.test.sh`를 실행한다. 푸시하면 GitHub Actions 가 Linux·macOS·Windows 에서 같은 테스트를 돌리고, Windows 에서는 `tests/setup.ps1.test.ps1`도 돌린다.
 3. `bash install.sh`로 반영하고 새 세션을 연다.
 
 - 같은 문제가 2번 나오면 규칙을 고친다. 미리 길게 쓰지 않는다.
