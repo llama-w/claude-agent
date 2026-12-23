@@ -13,9 +13,20 @@ bad() { echo "  FAIL $*"; fail=1; }
 
 SYS_PATH="$PATH"
 # mkbin <폴더> <도구...> : 지금 PATH 에서 찾은 도구만 링크한 bin 폴더
+# Git Bash 의 ln -s 는 파일을 복사하고, 복사한 exe 는 옆에 DLL 이 없어 실행되지 않는다. 그래서 원본을 부르는 스크립트를 둔다.
+# git 은 pull 때 PATH 의 sh 를 직접 실행하는데 스크립트로 된 sh 는 실행하지 못한다. git 에만 원래 PATH 를 준다.
 mkbin() {
-  local d="$1" t p; shift; mkdir -p "$d"
-  for t in "$@"; do p="$(PATH="$SYS_PATH" command -v "$t" || true)"; [ -n "$p" ] && ln -sf "$p" "$d/$t"; done
+  local d="$1" t p pre; shift; mkdir -p "$d"
+  for t in "$@"; do
+    p="$(PATH="$SYS_PATH" command -v "$t" || true)"; [ -n "$p" ] || continue
+    case "$(uname -s)" in
+      MINGW*|MSYS*)
+        case "$p" in /*) ;; *) continue ;; esac   # 셸 내장 명령은 파일이 없다
+        pre=""; [ "$t" != git ] || pre="PATH='$SYS_PATH' "
+        printf '#!/bin/sh\n%sexec "%s" "$@"\n' "$pre" "$p" > "$d/$t"; chmod +x "$d/$t" ;;
+      *) ln -sf "$p" "$d/$t" ;;
+    esac
+  done
 }
 BASE_TOOLS="bash sh env ps grep sed awk date cp mkdir cmp diff chmod mv rm ls sort dirname basename touch cat head tail mktemp uname tr wc cut xargs find tee printf sleep"
 mkbin "$TMP/bin-nopy" $BASE_TOOLS git
@@ -34,7 +45,7 @@ calls() { cat "$TMP/calls.log" 2>/dev/null || true; }
 # 임시 origin + 작업 clone (저장소 파일 복사본)
 G() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@"; }
 SRC="$TMP/src"; mkdir -p "$SRC"
-( cd "$ROOT" && cp -R agents team skills install.sh setup.sh claude-md-team-block.md "$SRC/" )
+( cd "$ROOT" && cp -R .gitattributes agents team skills install.sh setup.sh claude-md-team-block.md "$SRC/" )
 find "$SRC" -name __pycache__ -type d -prune -exec rm -rf {} +
 G init -q "$SRC"; G -C "$SRC" add -A; G -C "$SRC" commit -qm init
 G clone -q --bare "$SRC" "$TMP/origin.git"
@@ -263,7 +274,7 @@ PS="$ROOT/setup.ps1"
 if check_ps1 "$PS"; then pass "ac5_ps1_static"; else bad "ac5_ps1_static: 순서(git bin\\bash.exe → PATH bash → 기타) 또는 종료 코드 전달"; fi
 sed 's/^exit \$LASTEXITCODE/exit 0/' "$PS" > "$TMP/m1.ps1"
 if ! check_ps1 "$TMP/m1.ps1"; then pass "ac5_detects_exit0"; else bad "ac5_detects_exit0"; fi
-if command -v pwsh >/dev/null; then echo "  (pwsh 있음: 수동 실행 확인 필요)"; else echo "  (pwsh 없음: AC5 는 정적 확인만)"; fi
+echo "  (setup.ps1 실제 실행은 Windows 에서 tests/setup.ps1.test.ps1)"
 
 # ---------- AC6 (README 설치 절) ----------
 # check_readme <파일> : 설치 절의 첫 코드 블록 두 개가 각각 정확히 두 줄 (처음 / 업데이트), mac → Windows 순

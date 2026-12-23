@@ -1,5 +1,9 @@
 # 팀 구성 변경 기록
 
+## 2026-12-24 설치 테스트를 GitHub Actions 로 세 OS 에서 실행
+- 이유 (사용자 결정): 테스트를 손으로만 돌렸고, `setup.ps1` 은 내용만 검사하고 실행해 보지 않았다.
+- 변경: `.github/workflows/test.yml` 이 푸시마다 Linux·macOS·Windows 에서 테스트를 돌린다. `tests/setup.ps1.test.ps1` 은 Windows PowerShell 5.1 로 `setup.ps1` 을 실제로 실행한다. `tests/setup.test.sh` 는 Git Bash 에서도 돌게 고친다. 설치 스크립트는 그대로다.
+
 ## 2026-12-24 README 사용법을 데스크탑 앱 기준으로
 - 이유 (사용자 결정): herdr 를 뺀 뒤 데스크탑 앱을 기본으로 쓴다. 세션을 항상 앱에서 열기 때문이다.
 - 변경: README 「사용」 1번. 터미널 방법은 함께 남긴다. 규칙과 스크립트는 그대로다.
