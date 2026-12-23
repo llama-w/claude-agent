@@ -1,5 +1,9 @@
 # 팀 구성 변경 기록
 
+## 2026-12-24 README 사용법을 데스크탑 앱 기준으로
+- 이유 (사용자 결정): herdr 를 뺀 뒤 데스크탑 앱을 기본으로 쓴다. 세션을 항상 앱에서 열기 때문이다.
+- 변경: README 「사용」 1번. 터미널 방법은 함께 남긴다. 규칙과 스크립트는 그대로다.
+
 ## 2026-12-20 v5.0 절차는 superpowers, 저장소에는 내 규칙만
 - 이유 (사용자 결정): 우리 절차의 대부분이 superpowers 와 겹쳤다. 절차의 유지보수를 플러그인에 맡기고, 저장소에는 내 규칙만 둔다. 코드 그래프는 개인 맥에서 쓰는 프로젝트가 없었고 갱신 스크립트도 돌지 않았다.
 - 변경: `agents/dev.md`, `skills/team/{dev,qa}`, `team/members.md`, `team/scripts/graph-update.sh`, `graph_update.py` 를 지운다. `chief.md`, `qa.md`, 팀 블록, `/chief` 스킬을 줄인다. graphify 는 `/graphify` 를 직접 칠 때만 쓴다. `conventions-spring` 에 `ServiceImpl`·DTO 이름은 기존 모듈을 따르고 `${}` 는 허용 목록으로 검증한 식별자에만 쓴다는 규칙을 넣는다. `install.sh` 는 설치본에 남은 지운 파일을 백업 폴더로 옮긴다. 새 프로젝트는 구조를 먼저 묻고, 헥사고날 규약은 만들지 않는다.
