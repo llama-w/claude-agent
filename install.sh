@@ -120,7 +120,7 @@ fi
 cat <<'TXT'
 
 완료. 다음 순서로 시작:
-  1) 프로젝트 폴더에서 claude --agent chief (또는 claude 를 열고 /chief)
-  2) 팀장에게 요청한다. 절차 스킬은 superpowers 플러그인이 맡는다 (README 「PC 마다 할 준비」)
+  1) Claude 데스크탑 앱의 Code 탭에서 프로젝트 폴더로 새 세션을 열고 /chief 를 친다 (터미널에서는 claude --agent chief)
+  2) 팀장에게 요청한다. 절차 스킬은 superpowers 플러그인이 맡는다 (PC 마다 한 번 설치: README 「설치」)
   3) 프로젝트 규칙(지정 문서, 커밋·push 규칙 등)은 그 저장소 CLAUDE.md 에 적는다
 TXT
