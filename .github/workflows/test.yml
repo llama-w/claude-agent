@@ -1,0 +1,34 @@
+name: test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash   # Windows 에서는 Git Bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: 환경
+        run: uname -s; bash --version | head -1; git --version; command -v python3 python || true
+      - name: check-scripts.test.sh
+        run: bash tests/check-scripts.test.sh
+      - name: setup.test.sh
+        if: ${{ !cancelled() }}
+        run: bash tests/setup.test.sh
+      # README 가 안내하는 Windows PowerShell 5.1 로 실행한다 (pwsh 아님)
+      - name: setup.ps1.test.ps1
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\setup.ps1.test.ps1
